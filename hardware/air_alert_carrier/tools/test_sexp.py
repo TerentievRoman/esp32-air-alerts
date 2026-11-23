@@ -18,7 +18,8 @@ class SexpTest(unittest.TestCase):
         self.assertEqual(text, '(kicad_sch\n\t(version 1)\n\t(prop "a b"\n\t\t(at 1 2)\n\t)\n)\n')
 
     def test_roundtrip_pinsocket(self):
-        text = open(footprint_path("Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical")).read()
+        with open(footprint_path("Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical")) as f:
+            text = f.read()
         node = sexp.parse(text)
         self.assertEqual(node[0], 'footprint')
         self.assertEqual(sexp.parse(sexp.dump(node)), node)
