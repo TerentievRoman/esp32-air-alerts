@@ -20,6 +20,8 @@ POWER_W = 0.5
 VIA_D, VIA_DRILL = 0.6, 0.3
 SILK_W = 0.12
 PIN_TEXT = 0.8
+# Позиції позначень на шовкографії там, де вони не накладаються на інший текст чи край плати.
+REF_POS = {'R1': (30.5, 11.6), 'J2': (46.46, 33.2), 'J1': (33.0, 29.6)}
 
 
 def mm(x, y):
@@ -154,6 +156,8 @@ def library_footprint(board, part):
             fp.Remove(g)
     if not part.pins:
         fp.Reference().SetVisible(False)
+    if part.ref in REF_POS:
+        fp.Reference().SetPosition(mm(*REF_POS[part.ref]))
     board.Add(fp)
     return fp
 
@@ -225,7 +229,7 @@ def tracks(board, codes):
 def board_silk(board):
     w = design.BOARD.width
     text(board, pcbnew.F_SilkS, 'air_alert carrier v1', (w / 2 + 12, 4.5), size=1.0)
-    text(board, pcbnew.B_SilkS, 'air_alert carrier v1  2026-11', (w / 2, design.BOARD.height / 2), size=1.2).SetMirrored(True)
+    text(board, pcbnew.B_SilkS, 'air_alert carrier v1  2026-11', (14.0, 36.5), size=1.0).SetMirrored(True)
 
 
 def build():

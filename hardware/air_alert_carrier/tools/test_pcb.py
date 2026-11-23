@@ -25,7 +25,7 @@ def run_drc():
     return r, report
 
 
-class PcbTest(unittest.TestCase):
+class _Generated(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.makedirs(BUILD, exist_ok=True)
@@ -33,6 +33,8 @@ class PcbTest(unittest.TestCase):
         assert r.returncode == 0, r.stderr[-3000:]
         assert os.path.exists(PCB)
 
+
+class PcbTest(_Generated):
     def test_pcb_loads_and_parity(self):
         r, report = run_drc()
         self.assertIn(r.returncode, (0, 5), (r.stdout, r.stderr))
@@ -51,7 +53,7 @@ if __name__ == '__main__':
     unittest.main()
 
 
-class RoutingTest(PcbTest):
+class RoutingTest(_Generated):
     def test_drc_clean(self):
         r, report = run_drc()
         self.assertEqual(report['violations'], [])
