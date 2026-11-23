@@ -18,7 +18,6 @@ gen: sch pcb
 
 sch:
 	$(PY) -m tools.gen_sch
-	$(KICAD_CLI) sch upgrade --force $(SCH)
 
 pcb:
 	$(KICAD_PY) -m tools.gen_pcb

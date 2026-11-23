@@ -1,6 +1,8 @@
 """Генерує air_alert_carrier.kicad_sch і .kicad_pro з design.py. Без GUI."""
 import json
 import os
+import shutil
+import subprocess
 import uuid
 
 from tools import design
@@ -102,8 +104,17 @@ def _netclass(name, track, priority):
     return {'bus_width': 12, 'clearance': 0.2, 'diff_pair_gap': 0.25, 'diff_pair_via_gap': 0.25,
             'diff_pair_width': 0.2, 'line_style': 0, 'microvia_diameter': 0.3, 'microvia_drill': 0.1,
             'name': name, 'pcb_color': 'rgba(0, 0, 0, 0.000)', 'priority': priority,
-            'schematic_color': 'rgba(0, 0, 0, 0.000)', 'track_width': track, 'via_diameter': 0.6,
-            'via_drill': 0.3, 'wire_width': 6}
+            'schematic_color': 'rgba(0, 0, 0, 0.000)', 'track_width': track, 'tuning_profile': '',
+            'via_diameter': 0.6, 'via_drill': 0.3, 'wire_width': 6}
+
+
+def _deep_merge(dst: dict, src: dict):
+    """Глибоке злиття: ключі з src перекривають dst, але сусідні ключі dst (дописані pcbnew) лишаються."""
+    for k, v in src.items():
+        if isinstance(v, dict) and isinstance(dst.get(k), dict):
+            _deep_merge(dst[k], v)
+        else:
+            dst[k] = v
 
 
 def project_json():
@@ -120,7 +131,7 @@ def project_json():
                   'layer_presets': [], 'viewports': []},
         'meta': {'filename': PROJECT + '.kicad_pro', 'version': 3},
         'net_settings': {'classes': [_netclass('Default', 0.25, 2147483647), _netclass('Power', 0.5, 0)],
-                         'meta': {'version': 4}, 'netclass_assignments': None,
+                         'meta': {'version': 5}, 'netclass_assignments': {},
                          'netclass_patterns': [{'netclass': 'Power', 'pattern': '+5V'},
                                                {'netclass': 'Power', 'pattern': 'GND'}]},
         'pcbnew': {'page_layout_descr_file': ''},
@@ -141,17 +152,34 @@ def build_symbol_lib():
     return lib
 
 
+KICAD_CLI = os.environ.get('KICAD_CLI', 'flatpak run --command=kicad-cli org.kicad.KiCad').split()
+
+
+def upgrade_schematic():
+    """Нормалізує файл до поточного формату KiCad, щоб make test і make sch давали однаковий результат."""
+    if shutil.which(KICAD_CLI[0]) is None:
+        return
+    subprocess.run(KICAD_CLI + ['sch', 'upgrade', '--force', SCH_PATH], check=True, capture_output=True)
+
+
 def main():
     with open(SCH_PATH, 'w') as f:
         f.write(dump(build_schematic()))
+    upgrade_schematic()
     with open(SYMLIB_PATH, 'w') as f:
         f.write(dump(build_symbol_lib()))
     with open(SYMTABLE_PATH, 'w') as f:
         f.write(dump(['sym_lib_table', ['version', 7],
                       ['lib', ['name', Str('carrier')], ['type', Str('KiCad')],
                        ['uri', Str('${KIPRJMOD}/carrier.kicad_sym')], ['options', Str('')], ['descr', Str('')]]]))
+    # pcbnew дописує свої ключі в .kicad_pro при збереженні плати: зберігаємо їх, оновлюємо лише свої.
+    pro = {}
+    if os.path.exists(PRO_PATH):
+        with open(PRO_PATH) as f:
+            pro = json.load(f)
+    _deep_merge(pro, project_json())
     with open(PRO_PATH, 'w') as f:
-        json.dump(project_json(), f, indent=2)
+        json.dump(pro, f, indent=2)
         f.write('\n')
 
 

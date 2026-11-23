@@ -10,6 +10,7 @@ from pcbnew import EDA_ANGLE, DEGREES_T, FromMM, VECTOR2I
 
 from tools import design
 from tools.kicad_format import FP_LIB_DIR
+from tools.stabilize import stabilize_file
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PCB_PATH = os.path.join(HERE, 'air_alert_carrier.kicad_pcb')
@@ -274,9 +275,14 @@ def main():
     board.Save(PCB_PATH)
     export_module_footprints(board)
     # Заливка зон у щойно створеній платі ігнорує зазори до отворів; після перезавантаження вона коректна.
+    # Перед заливкою файл стабілізуємо, щоб порядок елементів (а з ним і результат заливки) був однаковий.
+    stabilize_file(PCB_PATH)
     board = pcbnew.LoadBoard(PCB_PATH)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     board.Save(PCB_PATH)
+    stabilize_file(PCB_PATH)
+    for name in os.listdir(FP_LIB_OUT):
+        stabilize_file(os.path.join(FP_LIB_OUT, name))
 
 
 if __name__ == '__main__':

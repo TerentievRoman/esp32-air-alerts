@@ -75,6 +75,13 @@ DFPlayer грає трек за порядком запису у FAT, не за 
 дрібниці. Коментарі українською або англійською, без змішування в одному
 файлі.
 
+## Плата-носій (`hardware/air_alert_carrier/`)
+
+KiCad 10 (flatpak `org.kicad.KiCad`), усе генерується скриптами без GUI:
+`tools/design.py` єдине джерело правди, `make all` = тести + ERC + DRC +
+PDF + BOM + Gerber. Дизайн у `docs/superpowers/specs/2026-11-23-pcb-carrier-design.md`.
+Перед замовленням перевірити крок рядів модулів (15,24 мм) на реальних модулях.
+
 ## Ретранслятор (`relay/`)
 
 PHP для shared-хостингу без composer і демонів. `config.php` у .gitignore,
