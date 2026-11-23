@@ -77,7 +77,7 @@ BOARD = Board(width=70.0, height=45.0, corner_radius=2.0,
 _U1_X0, _U1_YT = 8.0, 12.5
 _U1_YB = _U1_YT + SUPERMINI_ROW_PITCH
 # U2: слот SD дивиться на верхній край. Лівий стовпець зверху вниз: 1..8, правий знизу вгору: 9..16.
-_U2_XL, _U2_Y0 = 38.0, 10.0
+_U2_XL, _U2_Y0 = 40.0, 10.0
 _U2_XR = _U2_XL + DFPLAYER_ROW_PITCH
 
 PARTS = [
@@ -92,14 +92,14 @@ PARTS = [
              SubFootprint('B', SOCKET_1X08, (_U2_XR, _U2_Y0 + 7 * PIN_PITCH), 180.0, [str(i) for i in range(9, 17)]),
          ]),
     Part('R1', '1k', 'carrier:R', 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal',
-         {'1': '1', '2': '2'}, at=(31.5, 14.0), rot=90.0, sch_at=(111.76, 71.12)),
+         {'1': '1', '2': '2'}, at=(30.5, 14.0), rot=270.0, sch_at=(111.76, 71.12)),
     Part('J1', 'Audio 3.5mm', 'carrier:AudioJack3', 'Connector_Audio:Jack_3.5mm_CUI_SJ1-3523N_Horizontal',
-         {'S': 'SLEEVE', 'T': 'TIP', 'R': 'RING'}, at=(24.0, 38.0), rot=0.0, sch_at=(231.14, 60.96)),
+         {'S': 'SLEEVE', 'T': 'TIP', 'R': 'RING'}, at=(33.0, 38.0), rot=0.0, sch_at=(231.14, 60.96)),
     Part('J2', 'SPK', 'carrier:Conn_01x02', 'TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal',
-         {'1': 'SPK1', '2': 'SPK2'}, at=(44.0, 40.0), rot=0.0, sch_at=(231.14, 101.6)),
+         {'1': 'SPK1', '2': 'SPK2'}, at=(49.0, 39.0), rot=180.0, sch_at=(231.14, 101.6)),
     Part('J3', 'Nokia 5110', 'carrier:Conn_01x08', SOCKET_1X08,
          {'1': 'RST', '2': 'CE', '3': 'DC', '4': 'DIN', '5': 'CLK', '6': 'VCC', '7': 'LIGHT', '8': 'GND'},
-         at=(8.0, 4.0), rot=90.0, sch_at=(60.96, 152.4)),
+         at=(10.5, 4.0), rot=90.0, sch_at=(60.96, 152.4)),
 ]
 PARTS += [Part(f'H{i + 1}', 'M3', 'carrier:MountingHole', 'MountingHole:MountingHole_3.2mm_M3', {},
                at=xy, sch_at=(231.14 + 15.24 * i, 162.56)) for i, xy in enumerate(BOARD.holes)]
@@ -121,6 +121,10 @@ NETS = {
     'LCD_DIN': [('J3', '4'), ('U1', '14')],
     'LCD_CLK': [('J3', '5'), ('U1', '15')],
 }
+
+# Контури модулів для шовкографії (мм, відносно pad 1 рядів вище): SuperMini 22.5×18, DFPlayer 20.8×21.
+SUPERMINI_OUTLINE = (_U1_X0 - 2.6, _U1_YT - 1.4, _U1_X0 + 7 * PIN_PITCH + 2.6, _U1_YB + 1.4)
+DFPLAYER_OUTLINE = (_U2_XL - 2.8, _U2_Y0 - 1.6, _U2_XR + 2.8, _U2_Y0 + 7 * PIN_PITCH + 1.6)
 
 TRACKS: list = []
 VIAS: list = []
