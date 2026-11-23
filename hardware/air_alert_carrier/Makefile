@@ -9,7 +9,7 @@ BUILD     := build
 
 .PHONY: all test gen sch pcb erc drc pdf bom gerber render clean
 
-all: test erc drc pdf bom gerber
+all: test erc drc pdf bom gerber top.png
 
 test:
 	$(PY) -m unittest discover -s tools -p 'test_*.py' -v
@@ -42,6 +42,9 @@ gerber: pcb | $(BUILD)
 	$(KICAD_CLI) pcb export gerbers --layers F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts --subtract-soldermask --use-drill-file-origin -o $(BUILD)/gerber/ $(PCB)
 	$(KICAD_CLI) pcb export drill --format excellon --excellon-separate-th --generate-map --map-format gerberx2 -o $(BUILD)/gerber/ $(PCB)
 	rm -f gerber.zip && zip -jq gerber.zip $(BUILD)/gerber/*
+
+top.png: $(PCB)
+	$(KICAD_CLI) pcb render --side top --width 800 --height 500 --zoom 1.3 -o top.png $(PCB)
 
 render: pcb | $(BUILD)
 	$(KICAD_CLI) pcb render --side top --width 1600 --height 1000 -o $(BUILD)/top.png $(PCB)

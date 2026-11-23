@@ -33,6 +33,7 @@
 		(effects
 			(font
 				(size 1.2 1.2)
+				(thickness 0.18)
 			)
 		)
 	)
@@ -43,6 +44,7 @@
 		(effects
 			(font
 				(size 1 1)
+				(thickness 0.15)
 			)
 		)
 	)
@@ -73,7 +75,7 @@
 		(start 37.2 8.4)
 		(end 58.04 29.38)
 		(stroke
-			(width 0.12)
+			(width 0.15)
 			(type default)
 		)
 		(fill no)
@@ -84,7 +86,7 @@
 		(start 43.12 8.4)
 		(end 52.12 10.4)
 		(stroke
-			(width 0.12)
+			(width 0.15)
 			(type default)
 		)
 		(fill no)
@@ -98,7 +100,7 @@
 		(effects
 			(font
 				(size 0.8 0.8)
-				(thickness 0.12)
+				(thickness 0.15)
 			)
 		)
 	)

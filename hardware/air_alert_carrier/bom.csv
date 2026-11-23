@@ -1,4 +1,5 @@
 "Reference","Value","Footprint","Qty"
+"C1","220u/10V","Capacitor_THT:CP_Radial_D6.3mm_P2.50mm","1"
 "J1","Audio 3.5mm","Connector_Audio:Jack_3.5mm_CUI_SJ1-3523N_Horizontal","1"
 "J2","SPK","TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal","1"
 "J3","Nokia 5110","Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical","1"

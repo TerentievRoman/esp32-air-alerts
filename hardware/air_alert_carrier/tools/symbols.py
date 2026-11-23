@@ -73,6 +73,7 @@ def build_symbols(supermini_pins: dict, dfplayer_pins: dict) -> dict:
     df = SymbolDef('carrier:DFPlayer_Mini', 'U', pins, hw, hh)
 
     r = SymbolDef('carrier:R', 'R', [Pin('1', '~', 0, 3.81, 270), Pin('2', '~', 0, -3.81, 90)], 1.016, 2.54)
+    c = SymbolDef('carrier:C_pol', 'C', [Pin('1', '+', 0, 3.81, 270), Pin('2', '-', 0, -3.81, 90)], 1.27, 2.54)
     jack = SymbolDef('carrier:AudioJack3', 'J',
                      [Pin('S', 'SLEEVE', -7.62, 2.54, 0), Pin('T', 'TIP', -7.62, 0, 0), Pin('R', 'RING', -7.62, -2.54, 0)],
                      5.08, 5.08)
@@ -83,7 +84,7 @@ def build_symbols(supermini_pins: dict, dfplayer_pins: dict) -> dict:
         p.etype = {'VCC': 'power_in', 'GND': 'power_in', 'LIGHT': 'power_in'}.get(p.name, 'input')
     c8 = SymbolDef('carrier:Conn_01x08', 'J', pins, hw, hh)
     hole = SymbolDef('carrier:MountingHole', 'H', [], 1.27, 1.27, in_bom=False, shape='circle')
-    return {s.sym_id: s for s in [sm, df, r, jack, c2, c8, hole]}
+    return {s.sym_id: s for s in [sm, df, r, c, jack, c2, c8, hole]}
 
 
 def _prop(name, value, x, y, hide=False):

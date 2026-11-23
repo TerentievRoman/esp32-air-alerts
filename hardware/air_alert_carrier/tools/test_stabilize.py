@@ -59,10 +59,6 @@ class StabilizeTest(unittest.TestCase):
             uuid.UUID(u)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class PolygonTest(unittest.TestCase):
     def test_filled_polygon_starts_at_smallest_vertex(self):
         a = '(zone (filled_polygon (layer "F.Cu") (pts (xy 3 3) (xy 1 2) (xy 2 1))))'
@@ -71,3 +67,7 @@ class PolygonTest(unittest.TestCase):
         node = sexp.parse(stabilize_text(a))
         pts = node[1][2]
         self.assertEqual(pts[1], ['xy', '1', '2'])
+
+
+if __name__ == '__main__':
+    unittest.main()

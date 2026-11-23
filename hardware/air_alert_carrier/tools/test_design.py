@@ -65,6 +65,8 @@ class DesignTest(unittest.TestCase):
     def test_power(self):
         self.assertIn(('U2', '1'), NETS['+5V'])
         self.assertIn(('U1', '1'), NETS['+5V'])
+        self.assertIn(('C1', '1'), NETS['+5V'])   # розв'язка біля DFPlayer
+        self.assertIn(('C1', '2'), NETS['GND'])
         for p in [('U1', '2'), ('U2', '7'), ('U2', '10')]:
             self.assertIn(p, NETS['GND'])
 
@@ -78,6 +80,8 @@ class DesignTest(unittest.TestCase):
             for sub in p.sub_footprints:
                 for xy in design.socket_pad_positions(p, sub):
                     pads.append(xy)
+        pads += design.footprint_pad_positions_1x08(part('J3'))
+        pads += list(design.PAD_XY['J1'].values()) + list(design.PAD_XY['J2'].values())
         self.assertTrue(pads)
         for hx, hy in BOARD.holes:
             for px, py in pads:
@@ -86,10 +90,6 @@ class DesignTest(unittest.TestCase):
     def test_board_size(self):
         self.assertEqual((BOARD.width, BOARD.height), (70.0, 45.0))
         self.assertEqual(len(BOARD.holes), 4)
-
-
-if __name__ == '__main__':
-    unittest.main()
 
 
 class PlacementTest(unittest.TestCase):
@@ -110,8 +110,17 @@ class PlacementTest(unittest.TestCase):
         self.assertAlmostEqual(b[0][0] - a[0][0], design.DFPLAYER_ROW_PITCH)
         self.assertEqual(a[0][1], b[7][1])
 
+    def test_j2_opens_toward_bottom_edge(self):
+        # Footprint Phoenix MKDS: вхід для дроту на стороні +Y, тож без повороту він дивиться на нижній край.
+        self.assertEqual(part('J2').rot, 0.0)
+        self.assertGreater(part('J2').at[1], BOARD.height - 8.0)
+
     def test_j3_runs_left_to_right_along_top_edge(self):
         j3 = part('J3')
         self.assertEqual(len(j3.sub_footprints), 0)
         xs = [p[0] for p in design.footprint_pad_positions_1x08(j3)]
         self.assertEqual(xs, sorted(xs)); self.assertLess(xs[0], xs[7])
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -19,10 +19,12 @@ FP_LIB_OUT = os.path.join(HERE, 'carrier.pretty')
 SIGNAL_W = 0.25
 POWER_W = 0.5
 VIA_D, VIA_DRILL = 0.6, 0.3
-SILK_W = 0.12
+SILK_W = 0.15          # JLCPCB: шовкографія не тонша за 0,15 мм
+SILK_MIN_THICK = 0.15
 PIN_TEXT = 0.8
+J3_SILK = {'VCC': '3V3', 'LIGHT': 'BL'}
 # Позиції позначень на шовкографії там, де вони не накладаються на інший текст чи край плати.
-REF_POS = {'R1': (30.5, 11.6), 'J2': (46.46, 33.2), 'J1': (33.0, 29.6)}
+REF_POS = {'R1': (30.5, 11.6), 'J2': (46.46, 32.4), 'J1': (30.0, 28.9), 'C1': (31.0, 8.9)}
 
 
 def mm(x, y):
@@ -45,7 +47,8 @@ def design_rules(board):
     ds.m_HoleClearance = FromMM(0.25)
     ds.m_HoleToHoleMin = FromMM(0.5)
     ds.m_MinSilkTextHeight = FromMM(PIN_TEXT)
-    ds.m_SilkClearance = FromMM(0.0)
+    ds.m_MinSilkTextThickness = FromMM(SILK_MIN_THICK)
+    ds.m_SilkClearance = FromMM(0.15)
     ds.SetCopperLayerCount(2)
 
 
@@ -75,7 +78,7 @@ def text(parent, layer, string, at, size=1.0, angle=0.0, halign=pcbnew.GR_TEXT_H
     t.SetPosition(mm(*at))
     t.SetLayer(layer)
     t.SetTextSize(mm(size, size))
-    t.SetTextThickness(FromMM(max(0.1, size * 0.15)))
+    t.SetTextThickness(FromMM(max(SILK_MIN_THICK, size * 0.15)))
     t.SetTextAngleDegrees(angle)
     t.SetHorizJustify(halign)
     parent.Add(t)
@@ -116,9 +119,11 @@ def module_footprint(board, part, outline, marker):
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     fp.Reference().SetPosition(mm(cx, cy - 2.0))
     fp.Reference().SetTextSize(mm(1.2, 1.2))
+    fp.Reference().SetTextThickness(FromMM(0.18))
     fp.Reference().SetLayer(pcbnew.F_SilkS)
     fp.Value().SetPosition(mm(cx, cy + 2.0))
     fp.Value().SetTextSize(mm(1.0, 1.0))
+    fp.Value().SetTextThickness(FromMM(SILK_MIN_THICK))
     fp.Value().SetLayer(pcbnew.F_SilkS)
     board.Add(fp)
     return fp
@@ -142,6 +147,13 @@ def pin_name_labels(board, part, horizontal_rows):
                      halign=pcbnew.GR_TEXT_H_ALIGN_RIGHT if outside_left else pcbnew.GR_TEXT_H_ALIGN_LEFT)
 
 
+def header_pin_labels(board, part):
+    """Назви контактів гнізда 1×8 (J3) над pad-ами, біля верхнього краю плати."""
+    for num, (x, y) in zip(sorted(part.pins, key=int), design.footprint_pad_positions_1x08(part)):
+        name = J3_SILK.get(part.pins[num], part.pins[num])
+        text(board, pcbnew.F_SilkS, name, (x, y - 2.3), size=PIN_TEXT)
+
+
 def library_footprint(board, part):
     lib, name = part.footprint.split(':', 1)
     fp = pcbnew.FootprintLoad(os.path.join(FP_LIB_DIR, lib + '.pretty'), name)
@@ -159,6 +171,9 @@ def library_footprint(board, part):
         fp.Reference().SetVisible(False)
     if part.ref in REF_POS:
         fp.Reference().SetPosition(mm(*REF_POS[part.ref]))
+    for item in (fp.Reference(), fp.Value()):
+        if item.GetTextThickness() < FromMM(SILK_MIN_THICK):
+            item.SetTextThickness(FromMM(SILK_MIN_THICK))
     board.Add(fp)
     return fp
 
@@ -251,6 +266,8 @@ def build():
             pin_name_labels(board, part, horizontal_rows=False)
         else:
             fp = library_footprint(board, part)
+            if part.ref == 'J3':
+                header_pin_labels(board, part)
         assign_pad_nets(fp, part.ref, codes)
     edge_cuts(board)
     board_silk(board)
