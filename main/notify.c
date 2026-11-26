@@ -294,7 +294,8 @@ static void handle_button(button_id_t id)
 
 static void handle_apply(const alert_msg_t *m)
 {
-    alert_state_apply(m, clock_now());
+    /* On a change the receipt is sent from transition_effects. */
+    if (!alert_state_apply(m, clock_now()) && m->src == ALERT_SRC_MQTT) mqtt_ack(m, "same", 0);
 }
 
 /* Log the transition, set the LED, and return the track to play (0 = silent). */
@@ -307,6 +308,11 @@ static int transition_effects(const cmd_t *c, int *repeats)
     if (track == 0) {
         ESP_LOGI(TAG, "%s -> %s: silent%s", alert_state_name(c->old_state),
                  alert_state_name(c->state), c->stale ? " (stale)" : "");
+    }
+    if (c->src == ALERT_SRC_MQTT) {
+        const alert_msg_t m = { .state = c->state, .ts = c->ts, .src = c->src };
+        bool stale = c->stale && c->state != ALERT_STATE_CLEAR;   /* CLEAR is silent only after boot */
+        mqtt_ack(&m, track ? "sound" : stale ? "stale" : "silent", track);
     }
     *repeats = c->state == ALERT_STATE_RED ? CONFIG_AA_SIREN_REPEATS : 1;
     return track;

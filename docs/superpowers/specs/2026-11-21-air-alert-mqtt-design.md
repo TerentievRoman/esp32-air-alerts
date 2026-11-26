@@ -102,6 +102,9 @@ MQTT-повідомлення, щоб плата могла показати т�
   `{"state":"CLEAR"|"YELLOW"|"RED","ts":<unix>,"src":"kyiv_webhook"}`.
 - `air_alert/kyiv/device/<device_id>/status` (retained): `"online"` при
   підключенні, `"offline"` через Last Will.
+- `air_alert/kyiv/device/<device_id>/ack` (retained, QoS 1): квитанція на
+  кожне повідомлення стану, `{"state","ts","action","track","at"}`, де
+  `action` = `sound|silent|stale|same|pending|invalid` (деталі в README).
 - `device_id` = останні 3 байти MAC у hex.
 
 ### Ретранслятор (`relay/`)

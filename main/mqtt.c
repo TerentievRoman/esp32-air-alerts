@@ -17,6 +17,7 @@ static const char *TAG = "mqtt";
 static esp_mqtt_client_handle_t s_client;
 static char s_topic[96];
 static char s_status_topic[64];
+static char s_ack_topic[64];
 static volatile bool s_connected;
 static volatile int64_t s_lost_since;
 static int64_t s_last_ts;              /* ts of the last accepted state message */
@@ -61,6 +62,25 @@ void mqtt_expect(void)
     if (s_lost_since == 0) s_lost_since = uptime_s();
 }
 
+void mqtt_ack(const alert_msg_t *m, const char *action, int track)
+{
+    if (!s_client) return;
+    char buf[128];
+    int64_t at = clock_now();
+    if (m) {
+        snprintf(buf, sizeof(buf), "{\"state\":\"%s\",\"ts\":%lld,\"action\":\"%s\",\"track\":%d,\"at\":%lld}",
+                 alert_state_name(m->state), (long long)m->ts, action, track, (long long)at);
+    } else {
+        snprintf(buf, sizeof(buf), "{\"action\":\"%s\",\"at\":%lld}", action, (long long)at);
+    }
+    /* Non-blocking: the mqtt task sends it (or after a reconnect). */
+    if (esp_mqtt_client_enqueue(s_client, s_ack_topic, buf, 0, 1, 1, true) < 0) {
+        ESP_LOGW(TAG, "ack not queued: %s", buf);
+        return;
+    }
+    ESP_LOGI(TAG, "ack %s", buf);
+}
+
 static void handle_data(const esp_mqtt_event_t *e)
 {
     if (e->current_data_offset != 0 || e->data_len != e->total_data_len) {
@@ -73,6 +93,7 @@ static void handle_data(const esp_mqtt_event_t *e)
     alert_msg_t m;
     if (!alert_state_parse(e->data, e->data_len, &m)) {
         ESP_LOGW(TAG, "bad payload: %.*s", e->data_len > 80 ? 80 : e->data_len, e->data);
+        mqtt_ack(NULL, "invalid", 0);
         return;
     }
     ESP_LOGI(TAG, "state %s ts %lld%s", alert_state_name(m.state), (long long)m.ts,
@@ -96,6 +117,7 @@ static void handle_data(const esp_mqtt_event_t *e)
         esp_timer_stop(s_pending_timer);
         esp_timer_start_once(s_pending_timer, PENDING_MAX_WAIT_S * 1000000ULL);
         ESP_LOGI(TAG, "time not synced yet: holding retained state up to %d s", PENDING_MAX_WAIT_S);
+        mqtt_ack(&m, "pending", 0);
         return;
     }
     notify_apply(&m);
@@ -141,6 +163,7 @@ esp_err_t mqtt_start(const settings_t *s)
     wifi_get_device_id(id);
     strlcpy(s_topic, s->mqtt_topic, sizeof(s_topic));
     snprintf(s_status_topic, sizeof(s_status_topic), "air_alert/kyiv/device/%s/status", id);
+    snprintf(s_ack_topic, sizeof(s_ack_topic), "air_alert/kyiv/device/%s/ack", id);
     mqtt_expect();
 
     char client_id[24];
