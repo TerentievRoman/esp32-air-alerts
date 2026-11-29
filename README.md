@@ -238,6 +238,8 @@ LED працює завжди, навіть коли гучність 0.
 
 Стан у JSON: `curl -u admin:PASS http://<IP>/status`, Wi-Fi:
 `curl -u admin:PASS http://<IP>/wifi`, пошук мереж: `.../wifi/scan`.
+Змінити мережу з терміналу (заголовок обов'язковий, захист від CSRF):
+`curl -u admin:PASS -H 'X-Requested-With: air-alert' --data-urlencode ssid=МЕРЕЖА --data-urlencode wpass=ПАРОЛЬ http://<IP>/wifi`.
 
 ### Якщо Wi-Fi пропав або змінилась мережа
 

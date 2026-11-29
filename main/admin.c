@@ -236,6 +236,14 @@ static esp_err_t h_wifi_scan(httpd_req_t *req)
 static esp_err_t h_wifi_set(httpd_req_t *req)
 {
     if (!authorized(req)) return ESP_OK;
+    /* CSRF guard: a custom header makes browsers send a CORS preflight, which
+     * this server does not answer, so other sites cannot post this form (also
+     * in first-setup mode, where there is no password). */
+    char xrw[16] = "";
+    if (httpd_req_get_hdr_value_str(req, "X-Requested-With", xrw, sizeof(xrw)) != ESP_OK ||
+        strcmp(xrw, "air-alert") != 0) {
+        return send_text(req, "403 Forbidden", "Потрібен заголовок X-Requested-With");
+    }
     esp_err_t ret;
     char *body = recv_body(req, BODY_MAX, &ret);
     if (!body) return ret;

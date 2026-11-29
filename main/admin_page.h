@@ -115,7 +115,7 @@ static const char ADMIN_HTML[] =
 "d.className='net';d.textContent=(n.secure?'🔒 ':'')+n.ssid+' · '+n.rssi+' дБм';d.onclick=()=>{$('ssid').value=n.ssid;$('wpass').focus()};l.appendChild(d)})})"
 ".catch(t=>{e.style.color='#b00';e.textContent=typeof t==='string'?t:'Немає зв\\'язку'})}"
 "function wset(){const e=$('wr');e.style.color='';e.textContent='…';"
-"fetch('/wifi',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},"
+"fetch('/wifi',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'air-alert'},"
 "body:'ssid='+encodeURIComponent($('ssid').value)+'&wpass='+encodeURIComponent($('wpass').value)})"
 ".then(r=>r.text().then(t=>{e.style.color=r.ok?'#070':'#b00';e.textContent=t||'Помилка '+r.status;if(r.ok){$('wpass').value='';setTimeout(ws,3000)}}))"
 ".catch(()=>{e.style.color='#b00';e.textContent='Немає зв\\'язку'})}"
