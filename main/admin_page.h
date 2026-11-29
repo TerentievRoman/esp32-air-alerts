@@ -1,4 +1,8 @@
 #pragma once
+#include "sdkconfig.h"
+
+#define ADMIN_STR_(x) #x
+#define ADMIN_STR(x)  ADMIN_STR_(x)
 
 /* Single admin page, no external resources. */
 static const char ADMIN_HTML[] =
@@ -34,7 +38,8 @@ static const char ADMIN_HTML[] =
 "<label>MQTT пароль <small>(порожнє — не змінювати)</small></label><input name=\"mpass\" type=\"password\" maxlength=\"63\">"
 "<label>MQTT топік</label><input name=\"mtopic\" id=\"mtopic\" maxlength=\"95\">"
 "<label>Пароль адмінки <small>(порожнє — не змінювати)</small></label><input name=\"apass\" type=\"password\" maxlength=\"32\">"
-"<button type=\"submit\">Зберегти і перезавантажити</button></form>"
+"<button type=\"submit\">Зберегти і перезавантажити</button>"
+"<br><small id=\"pw\" style=\"display:none;color:#b00\">Нова прошивка ще не підтверджена: перезавантаження зараз поверне попередню</small></form>"
 "<h2>Журнал за 7 днів</h2>"
 "<div class=\"tw\"><table><thead><tr><th>Початок</th><th>Кінець</th><th>Тривалість</th><th>Рівень</th><th>Джерело</th></tr></thead>"
 "<tbody id=\"lg\"><tr><td colspan=\"5\">Завантаження…</td></tr></tbody></table></div>"
@@ -63,7 +68,8 @@ static const char ADMIN_HTML[] =
 "function st(){fetch('/status').then(r=>r.json()).then(s=>{document.getElementById('st').innerHTML="
 "'Стан: <span class=\"'+s.state+'\">'+(N[s.state]||s.state)+'</span><br>Wi-Fi: '+yn(s.wifi)+"
 "' · MQTT: '+yn(s.mqtt)+' · Час: '+yn(s.time_synced)+' · Гучність: '+s.volume+'<br><small>Пристрій '+s.id+'</small>';"
-"if(s.fw)$('fv').textContent='Прошивка '+s.fw.version+' · '+s.fw.date+' '+s.fw.time+' · '+s.fw.sha}).catch(()=>{})}"
+"if(s.fw)$('fv').textContent='Прошивка '+s.fw.version+' · '+s.fw.date+' '+s.fw.time+' · '+s.fw.sha+(s.fw.pending?' · чекає підтвердження':'');"
+"$('pw').style.display=s.fw&&s.fw.pending?'':'none'}).catch(()=>{})}"
 "fetch('/config').then(r=>r.json()).then(c=>{for(const k in c){const e=document.getElementById(k);if(e)e.value=c[k]}}).catch(()=>{});"
 "function t(n){const e=document.getElementById('tr');e.textContent='…';fetch('/test?track='+n,{method:'POST'}).then(r=>{e.textContent=r.ok?'Надіслано: трек '+n:'Помилка '+r.status}).catch(()=>{e.textContent='Немає зв\\'язку'})}"
 "function rst(){if(confirm('Стерти всі налаштування (і розклад гучності) і перезавантажити?'))fetch('/reset',{method:'POST'}).then(()=>alert('Скинуто'))}"
@@ -98,7 +104,8 @@ static const char ADMIN_HTML[] =
 ".then(r=>r.text().then(t=>{e.style.color=r.ok?'':'#b00';e.textContent=r.ok?'Грає 10 с':(r.status===409?'Зараз грає звук':(t||'Помилка '+r.status))}))"
 ".catch(()=>{e.style.color='#b00';e.textContent='Немає зв\\'язку'})}"
 "function vstop(){fetch('/volume/test/stop',{method:'POST'}).then(()=>{const e=$('vtr');e.style.color='';e.textContent='Зупинено'}).catch(()=>{})}"
-"function wrs(c){return [2,4,15,204].includes(c)?'неправильний пароль':c===201?'мережу не знайдено':'код '+c}"
+"function wrs(c){return [2,4,15,202,204].includes(c)?'неправильний пароль':c===201?'мережу не знайдено':"
+"c===210||c===211?'тип захисту не підходить':c===8?'відключено (зміна мережі)':'код '+c}"
 "function ws(){fetch('/wifi').then(r=>r.json()).then(w=>{let t='Мережа: '+(w.ssid||'не задана')+'\\n';"
 "t+=w.connected?'Підключено · IP '+w.ip+' · сигнал '+w.rssi+' дБм':'Не підключено'+(w.reason?' · причина: '+wrs(w.reason):'');"
 "if(w.ap)t+='\\nТочка доступу ввімкнена: '+w.ap_ssid+' (клієнтів: '+w.ap_clients+')';$('ws').textContent=t}).catch(()=>{})}"
@@ -112,17 +119,28 @@ static const char ADMIN_HTML[] =
 "body:'ssid='+encodeURIComponent($('ssid').value)+'&wpass='+encodeURIComponent($('wpass').value)})"
 ".then(r=>r.text().then(t=>{e.style.color=r.ok?'#070':'#b00';e.textContent=t||'Помилка '+r.status;if(r.ok){$('wpass').value='';setTimeout(ws,3000)}}))"
 ".catch(()=>{e.style.color='#b00';e.textContent='Немає зв\\'язку'})}"
+"const CW=" ADMIN_STR(CONFIG_AA_OTA_CONFIRM_SEC) ";"
 "function oup(){const f=$('of').files[0],e=$('or'),p=$('op');e.style.color='';if(!f){e.textContent='Виберіть файл .bin';return}"
-"let v0='';fetch('/status').then(r=>r.json()).then(s=>{v0=s.fw?s.fw.version+' '+s.fw.sha:''}).catch(()=>{}).then(()=>{"
+/* ns: the first 8 hex digits of the ELF SHA-256 in the file's esp_app_desc_t, as /status reports it */
+"let v0='',ns='';f.slice(0,288).arrayBuffer().then(b=>{const d=new Uint8Array(b);"
+"if(d.length===288&&d[0]===0xE9)ns=Array.from(d.slice(176,180),x=>x.toString(16).padStart(2,'0')).join('')}).catch(()=>{})"
+".then(()=>fetch('/status')).then(r=>r.json()).then(s=>{v0=s.fw?s.fw.sha:''}).catch(()=>{}).then(()=>{"
 "const x=new XMLHttpRequest();x.open('POST','/ota');x.setRequestHeader('Content-Type','application/octet-stream');"
 "p.style.display='';p.value=0;$('ob').disabled=true;e.textContent='Завантаження…';"
 "x.upload.onprogress=ev=>{if(ev.lengthComputable)p.value=Math.round(ev.loaded*100/ev.total)};"
 "x.onload=()=>{if(x.status!==200){$('ob').disabled=false;e.style.color='#b00';e.textContent=x.responseText||'Помилка '+x.status;return}"
-"p.value=100;e.textContent='Записано, перезавантаження…';const t0=Date.now();let up=0;"
-"const iv=setInterval(()=>{if(Date.now()-t0>180000){clearInterval(iv);$('ob').disabled=false;e.style.color='#b00';e.textContent='Плата не відповідає';return}"
-"fetch('/status').then(r=>r.json()).then(s=>{if(!s.fw||s.uptime_s>(Date.now()-t0)/1000+5)return;clearInterval(iv);$('ob').disabled=false;"
-"const v=s.fw.version+' '+s.fw.sha;if(v!==v0){e.style.color='#070';e.textContent='Працює версія '+s.fw.version+' ('+s.fw.sha+')'}"
-"else{e.style.color='#b00';e.textContent='Нова прошивка не запустилась, повернулась попередня ('+s.fw.version+')'}st()}).catch(()=>{})},2000)};"
+"p.value=100;e.textContent='Записано, перезавантаження…';const t0=Date.now();let lim=t0+180000,ph=0,lu=0,iv=0,sq=0,lq=0;"
+"const end=(c,t)=>{clearInterval(iv);$('ob').disabled=false;e.style.color=c;e.textContent=t;st()},"
+"back=s=>end('#b00','Нова прошивка не запустилась, повернулась попередня ('+s.fw.version+')');"
+/* ph 0: waiting for the restart; ph 1: new firmware up, waiting for the broker.
+ * Same sha as before the upload is fine (same build uploaded again). Any restart
+ * while pending goes back to the previous firmware. */
+"iv=setInterval(()=>{if(Date.now()>lim)return end('#b00',ph?'Прошивка не підтвердилась вчасно, перевірте плату':'Плата не відповідає');"
+"const q=++sq;fetch('/status').then(r=>r.json()).then(s=>{if(q<lq||!s.fw)return;lq=q;"
+"if(!ph){if(s.uptime_s>(Date.now()-t0)/1000+5)return;ph=1;lim=Date.now()+(CW+60)*1000}else if(s.uptime_s<lu)return back(s);lu=s.uptime_s;"
+"if(ns?s.fw.sha!==ns:s.fw.sha===v0)return back(s);"
+"if(s.fw.pending){e.style.color='';e.textContent='Працює версія '+s.fw.version+', чекає підключення до брокера…';return}"
+"end('#070','Працює версія '+s.fw.version+' ('+s.fw.sha+'), підтверджено')}).catch(()=>{})},2000)};"
 "x.onerror=()=>{$('ob').disabled=false;e.style.color='#b00';e.textContent='Немає зв\\'язку'};x.send(f)})}"
 "st();ws();lg();vget();setInterval(()=>{st();ws()},5000);setInterval(lg,60000);"
 "</script></body></html>";

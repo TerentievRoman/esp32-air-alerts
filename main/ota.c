@@ -175,6 +175,9 @@ void ota_status_json(cJSON *obj)
     cJSON_AddStringToObject(fw, "date", d->date);
     cJSON_AddStringToObject(fw, "time", d->time);
     cJSON_AddStringToObject(fw, "sha", sha);
+    /* true until the broker confirms a freshly updated image; any restart in
+     * that window returns to the previous firmware. */
+    cJSON_AddBoolToObject(fw, "pending", s_decision != OTA_CONFIRMED);
 }
 
 /* Plain-text reply; the page and ota.sh show it to the user as is. */

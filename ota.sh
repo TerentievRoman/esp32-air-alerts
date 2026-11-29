@@ -80,7 +80,8 @@ printf 'Authorization: Basic %s\n' "$(printf 'admin:%s' "$pass" | base64 | tr -d
 unset pass
 
 # ---- 3. Board status ----
-# Prints "<uptime_s> <version> <sha>" from /status; exit 2 on a wrong password, 1 if unreachable
+# Prints "<uptime_s> <version> <sha> <pending>" from /status (pending: 1, 0, or ? on
+# firmware that does not report it); exit 2 on a wrong password, 1 if unreachable
 status() {
     local code
     code="$(curl -sS --max-time 4 -H @"$headers" -o "$resp" -w '%{http_code}' "http://$host/status" 2>/dev/null)" || return 1
@@ -89,14 +90,16 @@ status() {
     python3 -Ic '
 import json, sys
 s = json.load(open(sys.argv[1])); f = s.get("fw") or {}
-print(s.get("uptime_s", "?"), f.get("version") or "?", f.get("sha") or "?")' "$resp" 2>/dev/null
+p = f.get("pending")
+print(s.get("uptime_s", "?"), f.get("version") or "?", f.get("sha") or "?",
+      "?" if p is None else int(bool(p)))' "$resp" 2>/dev/null
 }
 
 rc=0
 cur="$(status)" || rc=$?
 [ "$rc" != 2 ] || die "Неправильний пароль адміністратора (AA_ADMIN_PASS або введений)"
 [ "$rc" = 0 ] || die "http://$host/ не відповідає. Плата увімкнена й у тій самій мережі?"
-read -r _ cur_ver cur_sha <<<"$cur"
+read -r _ cur_ver cur_sha _ <<<"$cur"
 [ "$cur_sha" != "?" ] || die "На платі стара прошивка без OTA: прошийте її один раз по USB (idf.py flash)"
 
 # The board reports only the first 8 hex digits of the hash
@@ -109,7 +112,8 @@ fi
 echo "Плата: http://$host/  ·  $cur_ver → $new_ver ($(du -k "$BIN" | cut -f1) КБ)"
 
 # ---- 4. Upload ----
-code="$(curl --progress-bar -H @"$headers" -H 'Content-Type: application/octet-stream' \
+# No "Expect: 100-continue": the board's HTTP server does not answer it
+code="$(curl --progress-bar -H @"$headers" -H 'Content-Type: application/octet-stream' -H 'Expect:' \
     --data-binary @"$BIN" -o "$resp" -w '%{http_code}' "http://$host/ota")" ||
     die "Зв'язок з платою перервався під час завантаження"
 if [ "$code" != 200 ]; then
@@ -117,25 +121,50 @@ if [ "$code" != 200 ]; then
 fi
 green "Прошивку записано, плата перезавантажується…"
 
-# ---- 5. Wait for the new firmware ----
+# ---- 5. Wait for the new firmware, then for its confirmation ----
+# A new firmware is confirmed once it reaches the MQTT broker. Until then any
+# restart (including the automatic rollback) returns to the previous firmware.
 start=$(date +%s)
+booted=0
+last_up=0
 while :; do
     sleep 2
     elapsed=$(( $(date +%s) - start ))
     if now="$(status)"; then
-        read -r up ver sha <<<"$now"
-        if [ "$up" != "?" ] && [ "$up" -le $((elapsed + 5)) ]; then
-            printf '\r\033[K'
-            if same_build "$sha"; then
+        read -r up ver sha pending <<<"$now"
+        if [ "$booted" = 0 ]; then
+            if [ "$up" != "?" ] && [ "$up" -le $((elapsed + 5)) ]; then
+                printf '\r\033[K'
+                same_build "$sha" || die "Нова прошивка не запустилась, плата повернулась до попередньої ($ver)"
                 green "Готово: плата працює на $ver"
+                [ "$pending" = 1 ] || exit 0 # confirmed already, or firmware without "pending"
+                echo "Чекаю підтвердження (брокер MQTT)…"
+                booted=1
+                last_up=$up
+            fi
+        else
+            if { [ "$up" != "?" ] && [ "$up" -lt "$last_up" ]; } || ! same_build "$sha"; then
+                printf '\r\033[K'
+                die "Нова прошивка не підтвердилась, плата повернулась до попередньої ($ver)"
+            fi
+            if [ "$pending" != 1 ]; then
+                printf '\r\033[K'
+                green "Підтверджено: плата працює на $ver"
                 exit 0
             fi
-            die "Нова прошивка не запустилась, плата повернулась до попередньої ($ver)"
+            [ "$up" = "?" ] || last_up=$up
         fi
     fi
     if [ "$elapsed" -ge "$WAIT_S" ]; then
         printf '\r\033[K'
+        if [ "$booted" = 1 ]; then
+            die "Прошивка не підтвердилась за ${WAIT_S} с. Без MQTT-брокера плата сама повернеться до попередньої"
+        fi
         die "Плата не відповідає ${WAIT_S} с. Якщо нова прошивка не підключиться до MQTT-брокера, за 5 хв вона сама відкотиться"
     fi
-    printf '\rОчікування… %d с' "$elapsed"
+    if [ "$booted" = 1 ]; then
+        printf '\rОчікування підтвердження… %d с' "$elapsed"
+    else
+        printf '\rОчікування… %d с' "$elapsed"
+    fi
 done

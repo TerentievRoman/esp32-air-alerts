@@ -25,6 +25,7 @@ void ota_set_setup_mode(bool on);
  * checked auth. */
 esp_err_t ota_upload_handler(httpd_req_t *req);
 
-/* Adds "fw":{"version","date","time","sha"} to obj (sha: first 8 hex digits
- * of the ELF SHA-256). */
+/* Adds "fw":{"version","date","time","sha","pending"} to obj (sha: first 8
+ * hex digits of the ELF SHA-256; pending: the running image still waits for
+ * the broker to confirm it). */
 void ota_status_json(cJSON *obj);
