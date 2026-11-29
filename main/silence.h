@@ -1,6 +1,7 @@
 #pragma once
 
-/* Daily minute of silence: track 3 at 09:00:00 Kyiv, skipped during RED.
+/* Daily minute of silence at 09:00:00 Kyiv: track 3 on Monday, track 4 on
+ * other days; skipped during RED.
  * Enabled by CONFIG_AA_SILENCE_ENABLE. */
 void silence_init(void);
 

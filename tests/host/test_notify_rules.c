@@ -65,6 +65,23 @@ TEST(same_track_is_ignored) {
     ASSERT_EQ_INT(notify_sound_decision(3, 3), SOUND_IGNORE);
 }
 
+TEST(monday_plays_anthem) { ASSERT_EQ_INT(notify_silence_track(1), 3); }
+TEST(other_days_play_short_silence) {
+    int days[] = { 0, 2, 3, 4, 5, 6 };
+    for (int i = 0; i < 6; i++) ASSERT_EQ_INT(notify_silence_track(days[i]), 4);
+}
+TEST(track4_interrupted_only_by_alert) {
+    ASSERT_TRUE(notify_can_preempt(4, 1));
+    ASSERT_TRUE(!notify_can_preempt(4, 2));
+    ASSERT_TRUE(!notify_can_preempt(4, 3));
+    ASSERT_EQ_INT(notify_sound_decision(4, 4), SOUND_IGNORE);
+}
+TEST(silence_tracks_do_not_interrupt_alert_or_clear) {
+    ASSERT_EQ_INT(notify_sound_decision(1, 4), SOUND_DEFER);
+    ASSERT_EQ_INT(notify_sound_decision(2, 4), SOUND_DEFER);
+    ASSERT_EQ_INT(notify_sound_decision(3, 4), SOUND_DEFER);
+}
+
 int main(void) {
     RUN(boot_into_clear_is_silent); RUN(real_clear_plays_track2); RUN(red_plays_siren);
     RUN(stale_red_silent); RUN(yellow_plays_siren); RUN(stale_yellow_silent); RUN(to_unknown_silent);
@@ -72,5 +89,7 @@ int main(void) {
     RUN(alert_interrupted_only_by_clear); RUN(clear_interrupted_only_by_alert); RUN(anthem_interrupted_only_by_alert);
     RUN(clear_during_anthem_is_deferred); RUN(anthem_during_alert_is_deferred);
     RUN(alert_during_anthem_interrupts); RUN(same_track_is_ignored);
+    RUN(monday_plays_anthem); RUN(other_days_play_short_silence);
+    RUN(track4_interrupted_only_by_alert); RUN(silence_tracks_do_not_interrupt_alert_or_clear);
     return MT_RESULT();
 }

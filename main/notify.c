@@ -20,7 +20,7 @@
 
 static const char *TAG = "notify";
 
-#define TRACK_MAX     3
+#define TRACK_MAX     4
 #define POLL_MS       200
 /* DFPlayer may not report track end (e.g. its TX line is not wired): cap each play. */
 #define TRACK_MAX_MS  (6 * 60 * 1000)

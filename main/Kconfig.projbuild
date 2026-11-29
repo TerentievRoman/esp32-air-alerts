@@ -64,7 +64,7 @@ menu "Air Alert"
             range 1 10
             default 1
         config AA_SILENCE_ENABLE
-            bool "Play minute of silence daily at 09:00 Kyiv"
+            bool "Play 09:00 Kyiv: Mon anthem (track 3), other days track 4"
             default y
         config AA_RESET_HOLD_MS
             int "Hold BOOT at power-up this long (ms) to erase settings"

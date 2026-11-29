@@ -20,9 +20,10 @@ typedef enum {
  * double = alert, long = clear, short = nothing. */
 btn_action_t notify_button_action(button_id_t ev, bool playing);
 
-/* Tracks: 1 alert, 2 clear, 3 minute of silence. May new_track interrupt
- * playing_track? Alert <-> clear interrupt each other; only the alert
- * interrupts the minute of silence; nothing interrupts itself. */
+/* Tracks: 1 alert, 2 clear, 3 anthem (Mon 09:00), 4 short silence (other
+ * days 09:00). May new_track interrupt playing_track? Alert <-> clear
+ * interrupt each other; only the alert interrupts tracks 3 and 4; nothing
+ * interrupts itself. */
 bool notify_can_preempt(int playing_track, int new_track);
 
 typedef enum {
@@ -30,5 +31,8 @@ typedef enum {
     SOUND_DEFER,      /* play the new one after the playing track ends */
     SOUND_IGNORE,     /* same track is already playing */
 } sound_decision_t;
+
+/* 09:00 track for a weekday (tm_wday: 0 = Sunday): Monday 3, otherwise 4. */
+int notify_silence_track(int tm_wday);
 
 sound_decision_t notify_sound_decision(int playing_track, int new_track);

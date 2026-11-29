@@ -1,5 +1,7 @@
 #include "silence.h"
 
+#include <time.h>
+
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "sdkconfig.h"
@@ -7,12 +9,12 @@
 #include "alert_state.h"
 #include "clock.h"
 #include "notify.h"
+#include "notify_rules.h"
 
 static const char *TAG = "silence";
 
 #define SILENCE_HOUR  9
 #define SILENCE_MIN   0
-#define SILENCE_TRACK 3
 /* esp_timer may fire a little early; look this far ahead so we never re-arm
  * for the same 09:00 we are firing for. */
 #define EARLY_FIRE_SLACK_S 2
@@ -47,8 +49,12 @@ static void fire(void *arg)
     if (alert_state_get() == ALERT_STATE_RED) {
         ESP_LOGW(TAG, "09:00 during RED: skipped");
     } else {
-        ESP_LOGI(TAG, "09:00: minute of silence");
-        notify_play(SILENCE_TRACK);
+        struct tm t;
+        time_t now = (time_t)clock_now();
+        localtime_r(&now, &t);
+        int track = notify_silence_track(t.tm_wday);
+        ESP_LOGI(TAG, "09:00: track %d", track);
+        notify_play(track);
     }
     silence_reschedule();
 }
