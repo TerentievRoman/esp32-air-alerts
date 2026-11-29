@@ -24,3 +24,6 @@ bool notify_test_volume(int track, int vol);
 
 /* Stop a running volume test early. Real sounds are not affected. */
 void notify_stop_test(void);
+
+/* true while a track (including a volume test) is playing. */
+bool notify_is_playing(void);

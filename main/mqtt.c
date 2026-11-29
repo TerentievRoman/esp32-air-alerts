@@ -10,6 +10,7 @@
 #include "alert_state.h"
 #include "clock.h"
 #include "notify.h"
+#include "ota.h"
 #include "wifi.h"
 
 static const char *TAG = "mqtt";
@@ -135,6 +136,7 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
         s_lost_since = 0;
         esp_mqtt_client_publish(s_client, s_status_topic, "online", 0, 1, 1);
         esp_mqtt_client_subscribe(s_client, s_topic, 1);
+        ota_confirm(); /* reaching the broker proves a freshly updated firmware works */
         break;
     case MQTT_EVENT_DISCONNECTED:
         if (s_connected) ESP_LOGW(TAG, "MQTT disconnected");

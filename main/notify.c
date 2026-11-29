@@ -72,6 +72,11 @@ bool notify_test_volume(int track, int vol)
     return true;
 }
 
+bool notify_is_playing(void)
+{
+    return s_playing;
+}
+
 void notify_stop_test(void)
 {
     if (s_testing) s_stop_req = true;
