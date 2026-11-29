@@ -172,7 +172,7 @@ static esp_err_t h_test(httpd_req_t *req)
         && httpd_query_key_value(q, "track", v, sizeof(v)) == ESP_OK) {
         track = atoi(v);
     }
-    if (track < 1 || track > 3) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "track 1..3");
+    if (track < 1 || track > 4) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "track 1..4");
     notify_play(track);
     return httpd_resp_sendstr(req, "ok");
 }
@@ -235,8 +235,8 @@ static esp_err_t h_volume_test(httpd_req_t *req)
             if (end != v && *end == '\0') vol = (int)n;
         }
     }
-    if (track < 1 || track > 3 || vol < 0 || vol > VOLUME_MAX) {
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "track 1..3, vol 0..30");
+    if (track < 1 || track > 4 || vol < 0 || vol > VOLUME_MAX) {
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "track 1..4, vol 0..30");
     }
     if (!notify_test_volume(track, vol)) {
         httpd_resp_set_status(req, "409 Conflict");
