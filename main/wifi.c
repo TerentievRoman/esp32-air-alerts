@@ -35,6 +35,7 @@ static char s_ssid[33], s_pass[65];
 static bool s_net_pending;     /* wifi_set_network() called; the supervisor applies it */
 static bool s_connected, s_connecting, s_scanning, s_ap_on;
 static bool s_fast_retry;      /* network just changed: retry soon even with the AP on */
+static bool s_drop_sent;       /* stuck attempt: esp_wifi_disconnect() already called */
 static int64_t s_down_since;   /* lost connection (or boot) */
 static int64_t s_up_since;     /* last GOT_IP */
 static int64_t s_connect_at;   /* last esp_wifi_connect() */
@@ -152,16 +153,18 @@ static void apply_pending_network(void)
         s_net_pending = false;
         make_sta_config(&wc, s_ssid, s_pass);
     }
-    bool was = s_connected;
     unlock();
     if (!apply) return;
 
     ESP_LOGI(TAG, "switching to '%s'", (const char *)wc.sta.ssid);
     /* Stop the current attempt first: set_config is refused while connecting */
     esp_wifi_disconnect();
-    esp_wifi_set_config(WIFI_IF_STA, &wc);
+    esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &wc);
+    if (err != ESP_OK) ESP_LOGE(TAG, "set_config failed: %s", esp_err_to_name(err));
     int64_t now = esp_timer_get_time();
     lock();
+    /* The disconnect event may already have reported the loss: report it once */
+    bool was = s_connected;
     if (was) s_down_since = now;
     s_connected = false;
     s_connecting = false;
@@ -201,9 +204,21 @@ static void supervisor_task(void *arg)
             s_connecting = true;
             s_connect_at = now;
             s_retry_at = -1;
+            s_drop_sent = false;
         }
         bool stuck = s_connecting && !out.connect && now - s_connect_at >= CONNECT_TIMEOUT_US;
-        if (stuck) s_connect_at = now;
+        bool give_up = false;
+        if (stuck && s_drop_sent) {
+            /* No disconnect event after the drop: schedule the next try ourselves */
+            stuck = false;
+            give_up = true;
+            s_connecting = false;
+            s_drop_sent = false;
+            s_retry_at = now + wifi_policy_retry_delay_us(s_ap_on, false);
+        } else if (stuck) {
+            s_drop_sent = true;
+            s_connect_at = now;
+        }
         unlock();
 
         /* A running scan owns the radio: change the mode on a later tick */
@@ -228,6 +243,7 @@ static void supervisor_task(void *arg)
             ESP_LOGW(TAG, "no IP after %lld s, dropping the attempt", CONNECT_TIMEOUT_US / 1000000);
             esp_wifi_disconnect();
         }
+        if (give_up) ESP_LOGW(TAG, "no disconnect event after the drop, retrying anyway");
     }
 }
 
@@ -320,6 +336,7 @@ static int by_rssi(const void *a, const void *b)
 
 int wifi_scan(wifi_net_t *out, int max)
 {
+    if (max <= 0) return 0;
     /* A scan cannot run during a connection attempt: wait for it to finish */
     for (int waited = 0;; waited += 100) {
         lock();
@@ -348,7 +365,7 @@ int wifi_scan(wifi_net_t *out, int max)
                     if (recs[i].rssi > out[j].rssi) out[j].rssi = recs[i].rssi;
                     continue;
                 }
-                if (n == max) continue;
+                if (n >= max) continue;
                 strlcpy(out[n].ssid, name, sizeof(out[n].ssid));
                 out[n].rssi = recs[i].rssi;
                 out[n].secure = recs[i].authmode != WIFI_AUTH_OPEN;
