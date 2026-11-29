@@ -17,6 +17,7 @@ SRCS_test_notify_rules := $(MAIN)/notify_rules.c
 SRCS_test_alert_log_buf := $(MAIN)/alert_log_buf.c
 SRCS_test_button_gesture := $(MAIN)/button_gesture.c
 SRCS_test_volume := $(MAIN)/volume_calc.c $(CJSON)/cJSON.c
+SRCS_test_wifi_policy := $(MAIN)/wifi_policy.c
 
 .PHONY: test clean
 test: $(addprefix $(BUILD)/,$(TESTS))
