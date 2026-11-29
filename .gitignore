@@ -9,3 +9,4 @@ relay/config.php
 relay/log/*.log
 .superpowers/
 tests/host/build/
+build.log
