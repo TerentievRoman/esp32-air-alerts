@@ -23,6 +23,7 @@
 static const char *TAG = "admin";
 
 #define BODY_MAX 2048
+#define SCAN_MAX 20
 
 static settings_t *s_settings;
 static bool s_setup_mode;
@@ -107,6 +108,41 @@ static esp_err_t h_status(httpd_req_t *req)
     return send_json(req, o);
 }
 
+/* Read the whole request body (shorter than max) into a malloc'd C string.
+ * Returns NULL if the body is missing, too long or broken; the reply (or
+ * ESP_FAIL to drop the socket) is then in *ret. */
+static char *recv_body(httpd_req_t *req, size_t max, esp_err_t *ret)
+{
+    if (req->content_len == 0 || req->content_len >= max) {
+        *ret = httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad body");
+        return NULL;
+    }
+    char *body = malloc(max);
+    if (!body) {
+        *ret = httpd_resp_send_500(req);
+        return NULL;
+    }
+    size_t got = 0;
+    while (got < req->content_len) {
+        int r = httpd_req_recv(req, body + got, req->content_len - got);
+        if (r <= 0) {
+            free(body);
+            *ret = ESP_FAIL;
+            return NULL;
+        }
+        got += r;
+    }
+    body[got] = '\0';
+    return body;
+}
+
+static esp_err_t send_text(httpd_req_t *req, const char *status, const char *txt)
+{
+    if (status) httpd_resp_set_status(req, status);
+    httpd_resp_set_type(req, "text/plain; charset=utf-8");
+    return httpd_resp_sendstr(req, txt);
+}
+
 /* Copy a form field into dst. Returns false (and names the field in *bad)
  * if the decoded value does not fit. */
 static bool take(const char *body, const char *key, char *dst, size_t len, bool keep_if_empty,
@@ -126,24 +162,13 @@ static bool take(const char *body, const char *key, char *dst, size_t len, bool 
 static esp_err_t h_save(httpd_req_t *req)
 {
     if (!authorized(req)) return ESP_OK;
-    if (req->content_len == 0 || req->content_len >= BODY_MAX) {
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad body");
-    }
-    char *body = malloc(BODY_MAX);
-    if (!body) return httpd_resp_send_500(req);
-    int got = 0;
-    while (got < (int)req->content_len) {
-        int r = httpd_req_recv(req, body + got, req->content_len - got);
-        if (r <= 0) { free(body); return ESP_FAIL; }
-        got += r;
-    }
-    body[got] = '\0';
+    esp_err_t ret;
+    char *body = recv_body(req, BODY_MAX, &ret);
+    if (!body) return ret;
 
     settings_t n = *s_settings;
     const char *bad = NULL;
-    bool ok = take(body, "ssid",   n.wifi_ssid,  sizeof(n.wifi_ssid),  false, &bad)
-           && take(body, "wpass",  n.wifi_pass,  sizeof(n.wifi_pass),  true,  &bad)
-           && take(body, "muri",   n.mqtt_uri,   sizeof(n.mqtt_uri),   false, &bad)
+    bool ok = take(body, "muri",   n.mqtt_uri,   sizeof(n.mqtt_uri),   false, &bad)
            && take(body, "muser",  n.mqtt_user,  sizeof(n.mqtt_user),  false, &bad)
            && take(body, "mpass",  n.mqtt_pass,  sizeof(n.mqtt_pass),  true,  &bad)
            && take(body, "mtopic", n.mqtt_topic, sizeof(n.mqtt_topic), false, &bad)
@@ -163,6 +188,76 @@ static esp_err_t h_save(httpd_req_t *req)
                             "content=\"width=device-width\"><p>Збережено, перезавантаження…</p>");
     restart_soon();
     return ESP_OK;
+}
+
+static esp_err_t h_wifi_get(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    wifi_status_t w;
+    wifi_get_status(&w);
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "ssid", w.ssid);
+    cJSON_AddBoolToObject(o, "connected", w.connected);
+    cJSON_AddStringToObject(o, "ip", w.ip);
+    cJSON_AddNumberToObject(o, "rssi", w.rssi);
+    cJSON_AddNumberToObject(o, "reason", w.reason);
+    cJSON_AddBoolToObject(o, "ap", w.ap);
+    cJSON_AddNumberToObject(o, "ap_clients", w.ap_clients);
+    cJSON_AddStringToObject(o, "ap_ssid", w.ap_ssid);
+    return send_json(req, o);
+}
+
+static esp_err_t h_wifi_scan(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    wifi_net_t *nets = calloc(SCAN_MAX, sizeof(*nets));
+    if (!nets) return httpd_resp_send_500(req);
+    int n = wifi_scan(nets, SCAN_MAX);
+    if (n < 0) {
+        free(nets);
+        return send_text(req, "503 Service Unavailable", "Зайнято, спробуйте ще раз");
+    }
+    cJSON *a = cJSON_CreateArray();
+    for (int i = 0; i < n; i++) {
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "ssid", nets[i].ssid);
+        cJSON_AddNumberToObject(o, "rssi", nets[i].rssi);
+        cJSON_AddBoolToObject(o, "secure", nets[i].secure);
+        cJSON_AddItemToArray(a, o);
+    }
+    free(nets);
+    ESP_LOGD(TAG, "scan: %d networks", n);
+    return send_json(req, a);
+}
+
+static esp_err_t h_wifi_set(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    esp_err_t ret;
+    char *body = recv_body(req, BODY_MAX, &ret);
+    if (!body) return ret;
+
+    settings_t n = *s_settings;
+    const char *err = NULL;
+    bool ok = admin_wifi_form(body, s_settings->wifi_ssid, s_settings->wifi_pass,
+                              n.wifi_ssid, n.wifi_pass, &err);
+    free(body);
+    if (!ok) return send_text(req, "400 Bad Request", err);
+
+    if (settings_save(&n) != ESP_OK) return httpd_resp_send_500(req);
+    *s_settings = n;
+    ESP_LOGI(TAG, "Wi-Fi network set to '%s'", n.wifi_ssid);
+
+    if (s_setup_mode) {
+        /* Restart so the board comes up in normal mode with the admin password */
+        send_text(req, NULL, "Збережено, перезавантаження…");
+        restart_soon();
+        return ESP_OK;
+    }
+    wifi_set_network(n.wifi_ssid, n.wifi_pass);
+    char msg[80];
+    snprintf(msg, sizeof(msg), "Підключаюсь до «%s»…", n.wifi_ssid);
+    return send_text(req, NULL, msg);
 }
 
 static esp_err_t h_test(httpd_req_t *req)
@@ -195,28 +290,15 @@ static esp_err_t h_volume_get(httpd_req_t *req)
 static esp_err_t h_volume_set(httpd_req_t *req)
 {
     if (!authorized(req)) return ESP_OK;
-    if (req->content_len == 0 || req->content_len >= VOLUME_JSON_MAX) {
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "bad body");
-    }
-    char *body = malloc(VOLUME_JSON_MAX);
-    if (!body) return httpd_resp_send_500(req);
-    int got = 0;
-    while (got < (int)req->content_len) {
-        int r = httpd_req_recv(req, body + got, req->content_len - got);
-        if (r <= 0) { free(body); return ESP_FAIL; }
-        got += r;
-    }
-    body[got] = '\0';
+    esp_err_t ret;
+    char *body = recv_body(req, VOLUME_JSON_MAX, &ret);
+    if (!body) return ret;
 
     volume_sched_t s;
     char err[128];
     bool ok = volume_sched_from_json(body, &s, err, sizeof(err));
     free(body);
-    if (!ok) {
-        httpd_resp_set_status(req, "400 Bad Request");
-        httpd_resp_set_type(req, "text/plain; charset=utf-8");
-        return httpd_resp_sendstr(req, err);
-    }
+    if (!ok) return send_text(req, "400 Bad Request", err);
     if (volume_set(&s) != ESP_OK) return httpd_resp_send_500(req);
     return httpd_resp_sendstr(req, "ok");
 }
@@ -240,11 +322,7 @@ static esp_err_t h_volume_test(httpd_req_t *req)
     if (track < 1 || track > 4 || vol < 0 || vol > VOLUME_MAX) {
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "track 1..4, vol 0..30");
     }
-    if (!notify_test_volume(track, vol)) {
-        httpd_resp_set_status(req, "409 Conflict");
-        httpd_resp_set_type(req, "text/plain; charset=utf-8");
-        return httpd_resp_sendstr(req, "Зараз грає звук");
-    }
+    if (!notify_test_volume(track, vol)) return send_text(req, "409 Conflict", "Зараз грає звук");
     return httpd_resp_sendstr(req, "ok");
 }
 
@@ -334,7 +412,7 @@ esp_err_t admin_start(settings_t *s, bool setup_mode)
     s_setup_mode = setup_mode;
 
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.max_uri_handlers = 20;   /* 15 used now (routes + captive probes) */
+    cfg.max_uri_handlers = 24;   /* 18 used now (routes + captive probes), room for /ota */
     cfg.stack_size = 6144;   /* POST /volume holds several ~514-byte schedule copies plus cJSON/NVS */
     cfg.lru_purge_enable = true;
     httpd_handle_t srv = NULL;
@@ -346,6 +424,9 @@ esp_err_t admin_start(settings_t *s, bool setup_mode)
         { .uri = "/config", .method = HTTP_GET,  .handler = h_config },
         { .uri = "/status", .method = HTTP_GET,  .handler = h_status },
         { .uri = "/save",   .method = HTTP_POST, .handler = h_save },
+        { .uri = "/wifi",   .method = HTTP_GET,  .handler = h_wifi_get },
+        { .uri = "/wifi",   .method = HTTP_POST, .handler = h_wifi_set },
+        { .uri = "/wifi/scan", .method = HTTP_GET, .handler = h_wifi_scan },
         { .uri = "/test",   .method = HTTP_POST, .handler = h_test },
         { .uri = "/reset",  .method = HTTP_POST, .handler = h_reset },
         { .uri = "/log",    .method = HTTP_GET,  .handler = h_log },
