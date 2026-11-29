@@ -138,6 +138,37 @@ TEST(wifi_form_url_decoding) {
     ASSERT_EQ_STR(pass, "DNZ_197_3");
 }
 
+/* Fill the stack below the caller with non-zero bytes, so a callee that reads
+ * an uninitialised local buffer sees garbage instead of lucky zeros. */
+static void __attribute__((noinline)) dirty_stack(void) {
+    volatile char junk[4096];
+    for (size_t i = 0; i < sizeof junk; i++) junk[i] = 'Z';
+}
+TEST(wifi_form_missing_pass_same_ssid_keeps_old) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    dirty_stack();
+    ASSERT_TRUE(admin_wifi_form("ssid=Home", "Home", "oldsecret1", ssid, pass, &err));
+    ASSERT_EQ_STR(ssid, "Home");
+    ASSERT_EQ_STR(pass, "oldsecret1");
+}
+TEST(wifi_form_missing_pass_new_ssid_is_open) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    dirty_stack();
+    ASSERT_TRUE(admin_wifi_form("ssid=Cafe", "Home", "oldsecret1", ssid, pass, &err));
+    ASSERT_EQ_STR(ssid, "Cafe");
+    ASSERT_EQ_STR(pass, "");
+}
+TEST(wifi_form_missing_ssid_rejected) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    dirty_stack();
+    ASSERT_TRUE(!admin_wifi_form("wpass=12345678", "Home", "oldsecret1", ssid, pass, &err));
+    ASSERT_EQ_STR(err, "Назва мережі: 1–32 символи");
+    err = NULL;
+    dirty_stack();
+    ASSERT_TRUE(!admin_wifi_form("", "Home", "oldsecret1", ssid, pass, &err));
+    ASSERT_EQ_STR(err, "Назва мережі: 1–32 символи");
+}
+
 int main(void) {
     RUN(urldecode_plus_and_percent); RUN(urldecode_utf8); RUN(urldecode_bad_escape_kept);
     RUN(field_found_and_decoded); RUN(field_prefix_not_confused); RUN(field_missing);
@@ -149,5 +180,7 @@ int main(void) {
     RUN(wifi_form_long_pass_rejected); RUN(wifi_form_max_pass_accepted);
     RUN(wifi_form_empty_ssid_rejected); RUN(wifi_form_long_ssid_rejected);
     RUN(wifi_form_max_ssid_accepted); RUN(wifi_form_url_decoding);
+    RUN(wifi_form_missing_pass_same_ssid_keeps_old); RUN(wifi_form_missing_pass_new_ssid_is_open);
+    RUN(wifi_form_missing_ssid_rejected);
     return MT_RESULT();
 }

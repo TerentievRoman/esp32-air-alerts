@@ -103,8 +103,10 @@ bool admin_basic_auth_ok(const char *header, const char *user, const char *pass)
 bool admin_wifi_form(const char *body, const char *old_ssid, const char *old_pass,
                      char ssid[33], char pass[65], const char **err)
 {
-    /* One byte over the limit, so too-long input is detected, not truncated. */
-    char s[34], p[66];
+    /* One byte over the limit, so too-long input is detected, not truncated.
+     * admin_form_field() leaves the buffer untouched when the key is missing,
+     * so a missing field must read as empty. */
+    char s[34] = "", p[66] = "";
     int rs = admin_form_field(body, "ssid", s, sizeof s);
     int rp = admin_form_field(body, "wpass", p, sizeof p);
     size_t slen = strlen(s), plen = strlen(p);
