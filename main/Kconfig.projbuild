@@ -71,4 +71,11 @@ menu "Air Alert"
             default 5000
     endmenu
 
+    menu "Firmware update (OTA)"
+        config AA_OTA_CONFIRM_SEC
+            int "New firmware must reach the MQTT broker within (s), else roll back"
+            range 60 3600
+            default 300
+    endmenu
+
 endmenu
