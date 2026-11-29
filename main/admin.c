@@ -423,7 +423,9 @@ esp_err_t admin_start(settings_t *s, bool setup_mode)
 
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.max_uri_handlers = 24;   /* 19 used now (routes + captive probes) */
-    cfg.stack_size = 6144;   /* POST /volume holds several ~514-byte schedule copies plus cJSON/NVS */
+    /* POST /volume holds several ~514-byte schedule copies plus cJSON/NVS; POST /ota
+     * keeps an esp_app_desc_t on the stack and runs esp_ota_end/esp_image_verify. */
+    cfg.stack_size = 8192;
     cfg.lru_purge_enable = true;
     httpd_handle_t srv = NULL;
     esp_err_t err = httpd_start(&srv, &cfg);

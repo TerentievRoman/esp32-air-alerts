@@ -9,6 +9,7 @@
 #include "esp_ota_ops.h"
 #include "esp_system.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
 #include "sdkconfig.h"
 
 #include "notify.h"
@@ -21,24 +22,67 @@ static const char *TAG = "ota";
 #define MAX_RECV_TIMEOUTS 5
 /* esp_app_desc_t sits right after the image header (24 B) and the first segment header (8 B). */
 #define APP_DESC_OFFSET   32
+/* While a sound plays, the post-upload restart is put off and checked again every second. */
+#define PLAY_RECHECK_US   (1000 * 1000)
+/* Upper bound for that wait: notify.c stops any track after TRACK_MAX_MS (6 min). */
+#define PLAY_WAIT_MAX_US  (6LL * 60 * 1000 * 1000)
+/* Retry delay for the rollback decision after a failed confirmation. */
+#define DECIDE_RETRY_US   (1000 * 1000)
 
+/* What happens to a freshly updated (PENDING_VERIFY) image. ota_confirm() runs
+ * in the MQTT task and rollback_cb() in the esp_timer task: each one first
+ * claims the decision under s_mux, so a confirmed image is never marked invalid
+ * and an image being rolled back is never marked valid. */
+typedef enum {
+    OTA_UNDECIDED,    /* waiting for the broker */
+    OTA_CONFIRMING,   /* ota_confirm() is writing VALID to otadata */
+    OTA_CONFIRMED,    /* running image is valid (or was never pending) */
+    OTA_ROLLING_BACK, /* rollback_cb() is restarting into the previous image */
+} decision_t;
+
+static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
+static volatile decision_t s_decision; /* written under s_mux */
 static esp_timer_handle_t s_rollback_timer;
-static volatile bool s_confirmed;
+static esp_timer_handle_t s_restart_timer;
+static int64_t s_restart_at;            /* when the upload finished */
 static volatile bool s_setup_mode;
 static volatile bool s_busy;            /* an upload is being received */
 static volatile bool s_restart_pending; /* written and waiting for the restart */
 
+/* Moves s_decision from `from` to `to`; false if it was something else. */
+static bool decision_move(decision_t from, decision_t to)
+{
+    taskENTER_CRITICAL(&s_mux);
+    bool ok = s_decision == from;
+    if (ok) {
+        s_decision = to;
+    }
+    taskEXIT_CRITICAL(&s_mux);
+    return ok;
+}
+
 static void restart_cb(void *arg)
 {
     (void)arg;
+    /* Do not cut off an alert that started during the upload. */
+    if (notify_is_playing() && esp_timer_get_time() - s_restart_at < PLAY_WAIT_MAX_US) {
+        static bool logged;
+        if (!logged) {
+            ESP_LOGI(TAG, "sound is playing: restart once it ends");
+            logged = true;
+        }
+        if (esp_timer_start_once(s_restart_timer, PLAY_RECHECK_US) == ESP_OK) {
+            return;
+        }
+    }
     esp_restart();
 }
 
 static void rollback_cb(void *arg)
 {
     (void)arg;
-    if (s_confirmed) {
-        return;
+    if (!decision_move(OTA_UNDECIDED, OTA_ROLLING_BACK)) {
+        return; /* confirmed, or being confirmed right now */
     }
     ESP_LOGE(TAG, "no broker in %d s: rolling back", CONFIG_AA_OTA_CONFIRM_SEC);
     esp_err_t err = esp_ota_mark_app_invalid_rollback_and_reboot();
@@ -71,7 +115,7 @@ esp_err_t ota_init(void)
     const esp_app_desc_t *d = esp_app_get_description();
     ESP_LOGI(TAG, "running %s from %s", d->version, run ? run->label : "?");
     if (!running_pending_verify()) {
-        s_confirmed = true;
+        s_decision = OTA_CONFIRMED;
         return ESP_OK;
     }
     ESP_LOGW(TAG, "first boot after an update: waiting up to %d s for the broker",
@@ -89,25 +133,27 @@ esp_err_t ota_init(void)
 
 void ota_confirm(void)
 {
-    if (s_confirmed) {
+    if (!decision_move(OTA_UNDECIDED, OTA_CONFIRMING)) {
+        return; /* already confirmed, or the rollback has started */
+    }
+    esp_err_t err = running_pending_verify() ? esp_ota_mark_app_valid_cancel_rollback() : ESP_OK;
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "mark valid: %s", esp_err_to_name(err));
+        decision_move(OTA_CONFIRMING, OTA_UNDECIDED);
+        /* The rollback timer may have fired meanwhile and stepped aside: let it
+         * decide again (the next broker connection may still confirm first). */
+        if (s_rollback_timer && !esp_timer_is_active(s_rollback_timer)) {
+            esp_timer_start_once(s_rollback_timer, DECIDE_RETRY_US);
+        }
         return;
     }
+    /* Stopped, not deleted: rollback_cb may be running in the esp_timer task
+     * right now (it backs off), and the handle must stay valid for it. */
     if (s_rollback_timer) {
         esp_timer_stop(s_rollback_timer);
     }
-    if (running_pending_verify()) {
-        esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
-        if (err != ESP_OK) {
-            ESP_LOGE(TAG, "mark valid: %s", esp_err_to_name(err));
-            return;
-        }
-        ESP_LOGI(TAG, "new firmware confirmed");
-    }
-    s_confirmed = true;
-    if (s_rollback_timer) {
-        esp_timer_delete(s_rollback_timer);
-        s_rollback_timer = NULL;
-    }
+    decision_move(OTA_CONFIRMING, OTA_CONFIRMED);
+    ESP_LOGI(TAG, "new firmware confirmed");
 }
 
 void ota_set_setup_mode(bool on)
@@ -227,6 +273,11 @@ esp_err_t ota_upload_handler(httpd_req_t *req)
     if (s_setup_mode) {
         return reply(req, "403 Forbidden", "Оновлення недоступне в режимі налаштування");
     }
+    if (s_decision != OTA_CONFIRMED) {
+        /* A second update now would be written over the only known-good slot. */
+        return reply(req, "409 Conflict",
+                     "Нова прошивка ще чекає підключення до брокера, спробуйте за кілька хвилин");
+    }
     if (s_busy || s_restart_pending) {
         return reply(req, "409 Conflict", "Оновлення вже йде");
     }
@@ -269,9 +320,10 @@ esp_err_t ota_upload_handler(httpd_req_t *req)
     ESP_LOGI(TAG, "written to %s, restarting", part->label);
     s_restart_pending = true;
     reply(req, "200 OK", "Прошивку записано, перезавантаження…");
+    s_restart_at = esp_timer_get_time();
     const esp_timer_create_args_t args = {.callback = restart_cb, .name = "ota_restart"};
-    esp_timer_handle_t t;
-    if (esp_timer_create(&args, &t) != ESP_OK || esp_timer_start_once(t, RESTART_DELAY_US) != ESP_OK) {
+    if (esp_timer_create(&args, &s_restart_timer) != ESP_OK ||
+        esp_timer_start_once(s_restart_timer, RESTART_DELAY_US) != ESP_OK) {
         esp_restart();
     }
     return ESP_OK;

@@ -160,9 +160,11 @@ static void apply_pending_network(void)
     /* Stop the current attempt first: set_config is refused while connecting */
     esp_wifi_disconnect();
     esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &wc);
-    if (err != ESP_OK) ESP_LOGE(TAG, "set_config failed: %s", esp_err_to_name(err));
+    if (err != ESP_OK) ESP_LOGE(TAG, "set_config failed: %s, retrying", esp_err_to_name(err));
     int64_t now = esp_timer_get_time();
     lock();
+    /* Try again on the next tick (with the latest s_ssid/s_pass) */
+    if (err != ESP_OK) s_net_pending = true;
     /* The disconnect event may already have reported the loss: report it once */
     bool was = s_connected;
     if (was) s_down_since = now;

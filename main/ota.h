@@ -11,7 +11,8 @@
 esp_err_t ota_init(void);
 
 /* Idempotent: mark the running image valid and cancel the rollback timer.
- * Called when MQTT connects. */
+ * Called when MQTT connects. Never races the rollback: whichever of the two
+ * starts first wins. */
 void ota_confirm(void);
 
 /* Upload refused with 403 while on (first-setup access point). */
@@ -19,7 +20,9 @@ void ota_set_setup_mode(bool on);
 
 /* POST handler: request body is the raw .bin (Content-Type:
  * application/octet-stream). Writes it to the next slot and restarts after
- * 1.5 s. The caller has already checked auth. */
+ * 1.5 s (later if a sound is playing, at most 6 min). Refused with 409 while
+ * the running image still waits for confirmation. The caller has already
+ * checked auth. */
 esp_err_t ota_upload_handler(httpd_req_t *req);
 
 /* Adds "fw":{"version","date","time","sha"} to obj (sha: first 8 hex digits
