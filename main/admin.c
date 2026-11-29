@@ -23,10 +23,12 @@
 static const char *TAG = "admin";
 
 #define BODY_MAX 2048
-#define AP_URL   "http://192.168.4.1/"
 
 static settings_t *s_settings;
-static bool s_captive;
+static bool s_setup_mode;
+/* Written by admin_set_captive() (Wi-Fi supervisor task), read by httpd handlers. */
+static volatile bool s_captive;
+static dns_server_handle_t s_dns;
 static esp_timer_handle_t s_restart_timer;
 
 static void do_restart(void *arg)
@@ -47,7 +49,7 @@ static void restart_soon(void)
 /* Returns true if the request may proceed; otherwise a 401 has been sent. */
 static bool authorized(httpd_req_t *req)
 {
-    if (s_captive) return true;
+    if (s_setup_mode) return true;
 
     char hdr[200] = "";
     size_t n = httpd_req_get_hdr_value_len(req, "Authorization");
@@ -287,27 +289,52 @@ static esp_err_t h_log_clear(httpd_req_t *req)
     return httpd_resp_sendstr(req, "ok");
 }
 
-static esp_err_t h_redirect(httpd_req_t *req)
+static esp_err_t send_redirect(httpd_req_t *req)
 {
     httpd_resp_set_status(req, "302 Found");
-    httpd_resp_set_hdr(req, "Location", AP_URL);
+    httpd_resp_set_hdr(req, "Location", WIFI_AP_URL);
     /* iOS needs a body to detect the captive portal. */
     return httpd_resp_sendstr(req, "Redirect");
 }
 
-static esp_err_t h_404_redirect(httpd_req_t *req, httpd_err_code_t err)
+/* OS connectivity probes: lead to the admin page only while the AP is on. */
+static esp_err_t h_probe(httpd_req_t *req)
 {
-    (void)err;
-    return h_redirect(req);
+    if (s_captive) return send_redirect(req);
+    return httpd_resp_send_404(req);
 }
 
-esp_err_t admin_start(settings_t *s, bool captive)
+static esp_err_t h_404(httpd_req_t *req, httpd_err_code_t err)
+{
+    if (s_captive) return send_redirect(req);
+    /* Same as the server's default: send the error and close the socket */
+    httpd_resp_send_err(req, err, NULL);
+    return ESP_FAIL;
+}
+
+void admin_set_captive(bool on)
+{
+    if (on == s_captive) return;
+    if (on) {
+        static dns_server_config_t dns = DNS_SERVER_CONFIG_SINGLE("*", "WIFI_AP_DEF");
+        s_dns = start_dns_server(&dns);
+        if (!s_dns) ESP_LOGE(TAG, "captive DNS failed to start");
+        s_captive = true;
+    } else {
+        s_captive = false;
+        stop_dns_server(s_dns);
+        s_dns = NULL;
+    }
+    ESP_LOGI(TAG, "captive portal %s", on ? "on" : "off");
+}
+
+esp_err_t admin_start(settings_t *s, bool setup_mode)
 {
     s_settings = s;
-    s_captive = captive;
+    s_setup_mode = setup_mode;
 
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.max_uri_handlers = 16;
+    cfg.max_uri_handlers = 20;   /* 15 used now (routes + captive probes) */
     cfg.stack_size = 6144;   /* POST /volume holds several ~514-byte schedule copies plus cJSON/NVS */
     cfg.lru_purge_enable = true;
     httpd_handle_t srv = NULL;
@@ -332,17 +359,13 @@ esp_err_t admin_start(settings_t *s, bool captive)
         httpd_register_uri_handler(srv, &routes[i]);
     }
 
-    if (captive) {
-        static const char *probes[] = { "/generate_204", "/hotspot-detect.html", "/connecttest.txt" };
-        for (size_t i = 0; i < sizeof(probes) / sizeof(probes[0]); i++) {
-            const httpd_uri_t u = { .uri = probes[i], .method = HTTP_GET, .handler = h_redirect };
-            httpd_register_uri_handler(srv, &u);
-        }
-        httpd_register_err_handler(srv, HTTPD_404_NOT_FOUND, h_404_redirect);
-
-        static dns_server_config_t dns = DNS_SERVER_CONFIG_SINGLE("*", "WIFI_AP_DEF");
-        start_dns_server(&dns);
+    static const char *probes[] = { "/generate_204", "/hotspot-detect.html", "/connecttest.txt" };
+    for (size_t i = 0; i < sizeof(probes) / sizeof(probes[0]); i++) {
+        const httpd_uri_t u = { .uri = probes[i], .method = HTTP_GET, .handler = h_probe };
+        httpd_register_uri_handler(srv, &u);
     }
-    ESP_LOGI(TAG, "started (%s)", captive ? "captive, no auth" : "basic auth");
+    httpd_register_err_handler(srv, HTTPD_404_NOT_FOUND, h_404);
+
+    ESP_LOGI(TAG, "started (%s)", setup_mode ? "first setup, no auth" : "basic auth");
     return ESP_OK;
 }

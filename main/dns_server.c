@@ -25,6 +25,8 @@
 #define QR_FLAG (1 << 7)
 #define QD_TYPE_A (0x0001)
 #define ANS_TTL_SEC (300)
+#define RX_TIMEOUT_MS (500)     // how often the task checks for stop_dns_server()
+#define STOP_WAIT_MS (3000)
 
 static const char *TAG = "example_dns_redirect_server";
 
@@ -58,7 +60,8 @@ typedef struct __attribute__((__packed__))
 
 // DNS server handle
 struct dns_server_handle {
-    bool started;
+    volatile bool started;
+    volatile bool finished;   // set by the task right before it deletes itself
     TaskHandle_t task;
     int num_of_entries;
     dns_entry_pair_t entry[];
@@ -215,19 +218,27 @@ void dns_server_task(void *pvParameters)
         int err = bind(sock, (struct sockaddr *)&dest_addr, sizeof(dest_addr));
         if (err < 0) {
             ESP_LOGE(TAG, "Socket unable to bind: errno %d", errno);
+            close(sock);
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            continue;
         }
         ESP_LOGI(TAG, "Socket bound, port %d", DNS_PORT);
 
+        // Wake up regularly so that stop_dns_server() can end the task cleanly
+        struct timeval tv = { .tv_sec = 0, .tv_usec = RX_TIMEOUT_MS * 1000 };
+        setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
         while (handle->started) {
-            ESP_LOGI(TAG, "Waiting for data");
             struct sockaddr_in6 source_addr; // Large enough for both IPv4 or IPv6
             socklen_t socklen = sizeof(source_addr);
             int len = recvfrom(sock, rx_buffer, sizeof(rx_buffer) - 1, 0, (struct sockaddr *)&source_addr, &socklen);
 
+            if (len < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+                continue;   // receive timeout
+            }
             // Error occurred during receiving
             if (len < 0) {
                 ESP_LOGE(TAG, "recvfrom failed: errno %d", errno);
-                close(sock);
                 break;
             }
             // Data received
@@ -245,7 +256,7 @@ void dns_server_task(void *pvParameters)
                 char reply[DNS_MAX_LEN];
                 int reply_len = parse_dns_request(rx_buffer, len, reply, DNS_MAX_LEN, handle);
 
-                ESP_LOGI(TAG, "Received %d bytes from %s | DNS reply with len: %d", len, addr_str, reply_len);
+                ESP_LOGD(TAG, "Received %d bytes from %s | DNS reply with len: %d", len, addr_str, reply_len);
                 if (reply_len <= 0) {
                     ESP_LOGE(TAG, "Failed to prepare a DNS reply");
                 } else {
@@ -258,12 +269,11 @@ void dns_server_task(void *pvParameters)
             }
         }
 
-        if (sock != -1) {
-            ESP_LOGE(TAG, "Shutting down socket");
-            shutdown(sock, 0);
-            close(sock);
-        }
+        ESP_LOGI(TAG, "Shutting down socket");
+        shutdown(sock, 0);
+        close(sock);
     }
+    handle->finished = true;
     vTaskDelete(NULL);
 }
 
@@ -276,15 +286,26 @@ dns_server_handle_t start_dns_server(dns_server_config_t *config)
     handle->num_of_entries = config->num_of_entries;
     memcpy(handle->entry, config->item, config->num_of_entries * sizeof(dns_entry_pair_t));
 
-    xTaskCreate(dns_server_task, "dns_server", 4096, handle, 5, &handle->task);
+    if (xTaskCreate(dns_server_task, "dns_server", 4096, handle, 5, &handle->task) != pdPASS) {
+        free(handle);
+        return NULL;
+    }
     return handle;
 }
 
 void stop_dns_server(dns_server_handle_t handle)
 {
     if (handle) {
+        // Let the task close its socket itself: deleting it inside recvfrom() would
+        // leak the socket and keep port 53 bound for the next start_dns_server()
         handle->started = false;
-        vTaskDelete(handle->task);
-        free(handle);
+        for (int waited = 0; !handle->finished && waited < STOP_WAIT_MS; waited += 50) {
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
+        if (handle->finished) {
+            free(handle);
+        } else {
+            ESP_LOGE(TAG, "DNS task did not stop");   // keep the handle: the task still uses it
+        }
     }
 }

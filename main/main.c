@@ -48,6 +48,12 @@ static void on_wifi(bool connected)
     if (mqtt_start(&s_settings) != ESP_OK) ESP_LOGE(TAG, "MQTT client failed to start");
 }
 
+static void on_ap(bool on)
+{
+    ESP_LOGI(TAG, "access point %s", on ? "on" : "off");
+    admin_set_captive(on);
+}
+
 static bool reset_requested(void)
 {
     for (int t = 0; t < RESET_WINDOW_MS; t += 10) {
@@ -84,21 +90,16 @@ void app_main(void)
     alert_state_init();
     ESP_ERROR_CHECK(volume_init());   /* before notify: its task reads the volume */
     ESP_ERROR_CHECK(notify_init());   /* DFPlayer, LED patterns, BOOT gestures, alert log */
-    ESP_ERROR_CHECK(wifi_init(on_wifi));
+    ESP_ERROR_CHECK(wifi_init(on_wifi, on_ap));
 
-    if (!settings_has_wifi(&s_settings)) {
-        char id[7], ssid[32];
-        wifi_get_device_id(id);
-        snprintf(ssid, sizeof(ssid), "air-alert-%s", id);
-        ESP_LOGW(TAG, "no Wi-Fi configured: setup AP '%s'", ssid);
-        wifi_start_ap(ssid, CONFIG_AA_AP_PASS);
-        admin_start(&s_settings, true);
+    bool setup_mode = !settings_has_wifi(&s_settings);
+    if (!setup_mode) mqtt_expect();   /* offline LED if Wi-Fi/broker never come up */
+    ESP_ERROR_CHECK(wifi_start(s_settings.wifi_ssid, s_settings.wifi_pass));
+    if (admin_start(&s_settings, setup_mode) != ESP_OK) ESP_LOGE(TAG, "admin server failed to start");
+    if (setup_mode) {
+        ESP_LOGW(TAG, "no Wi-Fi configured: first-setup mode");
         led_set(LED_BLINK_2HZ);
         return;
     }
-
-    mqtt_expect();   /* offline LED if Wi-Fi/broker never come up */
-    wifi_start_sta(s_settings.wifi_ssid, s_settings.wifi_pass);
-    admin_start(&s_settings, false);
     ESP_LOGI(TAG, "started, state=%s", alert_state_name(alert_state_get()));
 }

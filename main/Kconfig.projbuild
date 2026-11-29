@@ -8,8 +8,12 @@ menu "Air Alert"
             string "Default Wi-Fi password"
             default ""
         config AA_AP_PASS
-            string "Setup AP password (min 8 chars)"
+            string "Access point password (min 8 chars)"
             default "airalert1"
+        config AA_AP_DELAY_S
+            int "Seconds without Wi-Fi before the fallback AP opens"
+            range 30 3600
+            default 180
         config AA_ADMIN_PASS
             string "Admin page password (user: admin)"
             default "admin"
