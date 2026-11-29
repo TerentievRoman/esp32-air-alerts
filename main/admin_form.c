@@ -99,3 +99,31 @@ bool admin_basic_auth_ok(const char *header, const char *user, const char *pass)
     for (size_t i = 0; i < elen; i++) diff |= (unsigned)(got[i] ^ expect[i]);
     return diff == 0;
 }
+
+bool admin_wifi_form(const char *body, const char *old_ssid, const char *old_pass,
+                     char ssid[33], char pass[65], const char **err)
+{
+    /* One byte over the limit, so too-long input is detected, not truncated. */
+    char s[34], p[66];
+    int rs = admin_form_field(body, "ssid", s, sizeof s);
+    int rp = admin_form_field(body, "wpass", p, sizeof p);
+    size_t slen = strlen(s), plen = strlen(p);
+
+    if (rs != 1 || slen < 1 || slen > 32) {
+        *err = "Назва мережі: 1–32 символи";
+        return false;
+    }
+    if (rp < 0 || (plen != 0 && (plen < 8 || plen > 63))) {
+        *err = "Пароль Wi-Fi: 8–63 символи";
+        return false;
+    }
+
+    memcpy(ssid, s, slen + 1);
+    if (plen == 0 && old_ssid && old_pass && strcmp(s, old_ssid) == 0) {
+        strncpy(pass, old_pass, 64);
+        pass[64] = '\0';
+    } else {
+        memcpy(pass, p, plen + 1);
+    }
+    return true;
+}

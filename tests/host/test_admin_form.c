@@ -1,6 +1,8 @@
 #include "minitest.h"
 #include "admin_form.h"
 
+#include <string.h>
+
 TEST(urldecode_plus_and_percent) {
     char s[] = "a+b%20c%23d%2Fe";
     admin_urldecode(s);
@@ -69,11 +71,83 @@ TEST(basic_auth_utf8_password) {
     ASSERT_TRUE(admin_basic_auth_ok("Basic YWRtaW460L/QsNGA0L7Qu9GMMQ==", "admin", "пароль1"));
 }
 
+TEST(wifi_form_same_ssid_empty_pass_keeps_old) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    ASSERT_TRUE(admin_wifi_form("ssid=Home&wpass=", "Home", "oldsecret1", ssid, pass, &err));
+    ASSERT_EQ_STR(ssid, "Home");
+    ASSERT_EQ_STR(pass, "oldsecret1");
+}
+TEST(wifi_form_new_ssid_empty_pass_is_open) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    ASSERT_TRUE(admin_wifi_form("ssid=Cafe&wpass=", "Home", "oldsecret1", ssid, pass, &err));
+    ASSERT_EQ_STR(ssid, "Cafe");
+    ASSERT_EQ_STR(pass, "");
+}
+TEST(wifi_form_new_pass_replaces_old) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    ASSERT_TRUE(admin_wifi_form("ssid=Home&wpass=newsecret2", "Home", "oldsecret1", ssid, pass, &err));
+    ASSERT_EQ_STR(pass, "newsecret2");
+}
+TEST(wifi_form_short_pass_rejected) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    ASSERT_TRUE(!admin_wifi_form("ssid=Home&wpass=1234567", "Home", "", ssid, pass, &err));
+    ASSERT_TRUE(err != NULL && err[0] != '\0');
+}
+TEST(wifi_form_long_pass_rejected) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    char body[128] = "ssid=Home&wpass=";
+    memset(body + strlen(body), 'a', 64);   /* 64 chars */
+    ASSERT_TRUE(!admin_wifi_form(body, "Home", "", ssid, pass, &err));
+    ASSERT_TRUE(err != NULL && err[0] != '\0');
+}
+TEST(wifi_form_max_pass_accepted) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    char body[128] = "ssid=Home&wpass=";
+    memset(body + strlen(body), 'b', 63);   /* 63 chars */
+    ASSERT_TRUE(admin_wifi_form(body, "Other", "", ssid, pass, &err));
+    ASSERT_EQ_INT((int)strlen(pass), 63);
+}
+TEST(wifi_form_empty_ssid_rejected) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    ASSERT_TRUE(!admin_wifi_form("ssid=&wpass=12345678", "Home", "", ssid, pass, &err));
+    ASSERT_TRUE(err != NULL && err[0] != '\0');
+    err = NULL;
+    ASSERT_TRUE(!admin_wifi_form("wpass=12345678", "Home", "", ssid, pass, &err));
+    ASSERT_TRUE(err != NULL && err[0] != '\0');
+}
+TEST(wifi_form_long_ssid_rejected) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    char body[128] = "ssid=";
+    memset(body + strlen(body), 's', 33);   /* 33 bytes */
+    strcat(body, "&wpass=");
+    ASSERT_TRUE(!admin_wifi_form(body, "Home", "", ssid, pass, &err));
+    ASSERT_TRUE(err != NULL && err[0] != '\0');
+}
+TEST(wifi_form_max_ssid_accepted) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    char body[128] = "ssid=";
+    memset(body + strlen(body), 's', 32);   /* 32 bytes */
+    strcat(body, "&wpass=");
+    ASSERT_TRUE(admin_wifi_form(body, "Home", "", ssid, pass, &err));
+    ASSERT_EQ_INT((int)strlen(ssid), 32);
+}
+TEST(wifi_form_url_decoding) {
+    char ssid[33], pass[65]; const char *err = NULL;
+    ASSERT_TRUE(admin_wifi_form("ssid=My+Net%20%D0%9A&wpass=DNZ_197_3", "", "", ssid, pass, &err));
+    ASSERT_EQ_STR(ssid, "My Net К");
+    ASSERT_EQ_STR(pass, "DNZ_197_3");
+}
+
 int main(void) {
     RUN(urldecode_plus_and_percent); RUN(urldecode_utf8); RUN(urldecode_bad_escape_kept);
     RUN(field_found_and_decoded); RUN(field_prefix_not_confused); RUN(field_missing);
     RUN(field_empty_value); RUN(field_too_long_rejected); RUN(field_fits_after_decoding); RUN(field_cyrillic_fits_exactly);
     RUN(basic_auth_ok); RUN(basic_auth_wrong_pass); RUN(basic_auth_missing_or_garbage);
     RUN(basic_auth_utf8_password);
+    RUN(wifi_form_same_ssid_empty_pass_keeps_old); RUN(wifi_form_new_ssid_empty_pass_is_open);
+    RUN(wifi_form_new_pass_replaces_old); RUN(wifi_form_short_pass_rejected);
+    RUN(wifi_form_long_pass_rejected); RUN(wifi_form_max_pass_accepted);
+    RUN(wifi_form_empty_ssid_rejected); RUN(wifi_form_long_ssid_rejected);
+    RUN(wifi_form_max_ssid_accepted); RUN(wifi_form_url_decoding);
     return MT_RESULT();
 }
