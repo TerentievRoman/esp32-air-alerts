@@ -41,9 +41,21 @@ static void rollback_cb(void *arg)
         return;
     }
     ESP_LOGE(TAG, "no broker in %d s: rolling back", CONFIG_AA_OTA_CONFIRM_SEC);
-    esp_ota_mark_app_invalid_rollback_and_reboot();
-    /* Only returns if there is no other valid slot to go back to. */
-    ESP_LOGE(TAG, "rollback impossible, keeping this firmware");
+    esp_err_t err = esp_ota_mark_app_invalid_rollback_and_reboot();
+    /* Only returns on an error, e.g. ESP_ERR_OTA_ROLLBACK_FAILED when
+     * esp_ota_check_rollback_is_possible() finds no valid otadata entry for the
+     * other slot (no factory partition here). Restart anyway: this image is still
+     * PENDING_VERIFY in otadata, and the bootloader (bootloader_utility.c,
+     * bootloader_utility_get_selected_boot_partition) turns every PENDING_VERIFY
+     * entry into ABORTED before choosing, so it boots the other slot if its
+     * otadata entry is valid. This cannot brick the board: if no entry is valid
+     * it tries ota_0, and bootloader_utility_load_boot_image() falls back to
+     * any slot that holds a loadable image, including this one (it passed
+     * esp_image_verify in esp_ota_end and booted). Coming back here with the
+     * state ABORTED, ota_init() no longer arms the rollback timer. */
+    ESP_LOGE(TAG, "rollback API refused (%s), restarting so the bootloader decides",
+             esp_err_to_name(err));
+    esp_restart();
 }
 
 static bool running_pending_verify(void)
