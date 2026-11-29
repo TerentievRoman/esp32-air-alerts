@@ -17,6 +17,7 @@
 #include "clock.h"
 #include "mqtt.h"
 #include "notify.h"
+#include "ota.h"
 #include "volume.h"
 #include "wifi.h"
 
@@ -105,6 +106,8 @@ static esp_err_t h_status(httpd_req_t *req)
     cJSON_AddBoolToObject(o, "time_synced", clock_is_synced());
     cJSON_AddStringToObject(o, "id", id);
     cJSON_AddNumberToObject(o, "volume", volume_now());
+    cJSON_AddNumberToObject(o, "uptime_s", (double)(esp_timer_get_time() / 1000000));
+    ota_status_json(o);
     return send_json(req, o);
 }
 
@@ -260,6 +263,12 @@ static esp_err_t h_wifi_set(httpd_req_t *req)
     return send_text(req, NULL, msg);
 }
 
+static esp_err_t h_ota(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    return ota_upload_handler(req);
+}
+
 static esp_err_t h_test(httpd_req_t *req)
 {
     if (!authorized(req)) return ESP_OK;
@@ -410,9 +419,10 @@ esp_err_t admin_start(settings_t *s, bool setup_mode)
 {
     s_settings = s;
     s_setup_mode = setup_mode;
+    ota_set_setup_mode(setup_mode);
 
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.max_uri_handlers = 24;   /* 18 used now (routes + captive probes), room for /ota */
+    cfg.max_uri_handlers = 24;   /* 19 used now (routes + captive probes) */
     cfg.stack_size = 6144;   /* POST /volume holds several ~514-byte schedule copies plus cJSON/NVS */
     cfg.lru_purge_enable = true;
     httpd_handle_t srv = NULL;
@@ -427,6 +437,7 @@ esp_err_t admin_start(settings_t *s, bool setup_mode)
         { .uri = "/wifi",   .method = HTTP_GET,  .handler = h_wifi_get },
         { .uri = "/wifi",   .method = HTTP_POST, .handler = h_wifi_set },
         { .uri = "/wifi/scan", .method = HTTP_GET, .handler = h_wifi_scan },
+        { .uri = "/ota",    .method = HTTP_POST, .handler = h_ota },
         { .uri = "/test",   .method = HTTP_POST, .handler = h_test },
         { .uri = "/reset",  .method = HTTP_POST, .handler = h_reset },
         { .uri = "/log",    .method = HTTP_GET,  .handler = h_log },

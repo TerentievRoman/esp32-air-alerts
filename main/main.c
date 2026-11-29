@@ -19,6 +19,7 @@
 #include "led.h"
 #include "mqtt.h"
 #include "notify.h"
+#include "ota.h"
 #include "settings.h"
 #include "silence.h"
 #include "volume.h"
@@ -77,6 +78,7 @@ void app_main(void)
         ret = nvs_flash_init();
     }
     ESP_ERROR_CHECK(ret);
+    if (ota_init() != ESP_OK) ESP_LOGE(TAG, "ota init failed");
 
     settings_load(&s_settings);
     led_init();
