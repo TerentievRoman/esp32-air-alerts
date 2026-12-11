@@ -87,3 +87,12 @@ esp_err_t alert_log_clear(void)
     ESP_LOGW(TAG, "cleared");
     return err;
 }
+
+int alert_log_latest(alert_log_entry_t *out, int max)
+{
+    if (!s_lock) return 0;  /* before alert_log_init */
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    int n = alert_log_buf_latest(&s_buf, out, max);
+    xSemaphoreGive(s_lock);
+    return n;
+}

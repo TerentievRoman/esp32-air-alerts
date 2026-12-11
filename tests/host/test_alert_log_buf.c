@@ -66,9 +66,28 @@ TEST(overflow_drops_oldest) {
     ASSERT_EQ_INT(b.e[ALERT_LOG_CAP - 1].ts, ALERT_LOG_CAP + 1);
 }
 
+TEST(latest_newest_first) {
+    alert_log_buf_t b = {0};
+    alert_log_buf_add(&b, E(100, ALERT_STATE_RED), 400);
+    alert_log_buf_add(&b, E(200, ALERT_STATE_CLEAR), 400);
+    alert_log_buf_add(&b, E(300, ALERT_STATE_YELLOW), 400);
+    alert_log_entry_t out[5];
+    ASSERT_EQ_INT(alert_log_buf_latest(&b, out, 5), 3);
+    ASSERT_EQ_INT(out[0].ts, 300);
+    ASSERT_EQ_INT(out[0].state, ALERT_STATE_YELLOW);
+    ASSERT_EQ_INT(out[2].ts, 100);
+    ASSERT_EQ_INT(alert_log_buf_latest(&b, out, 2), 2);
+    ASSERT_EQ_INT(out[1].ts, 200);
+}
+TEST(latest_empty) {
+    alert_log_buf_t b = {0};
+    alert_log_entry_t out[5];
+    ASSERT_EQ_INT(alert_log_buf_latest(&b, out, 5), 0);
+}
+
 int main(void) {
     RUN(add_appends); RUN(unknown_not_logged); RUN(duplicate_skipped); RUN(same_state_older_ts_skipped); RUN(same_state_new_ts_logged);
     RUN(prunes_older_than_week); RUN(prune_uses_max_ts_when_clock_unsynced); RUN(zero_ts_kept);
-    RUN(overflow_drops_oldest);
+    RUN(overflow_drops_oldest); RUN(latest_newest_first); RUN(latest_empty);
     return MT_RESULT();
 }

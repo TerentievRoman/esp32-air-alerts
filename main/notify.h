@@ -27,3 +27,6 @@ void notify_stop_test(void);
 
 /* true while a track (including a volume test) is playing. */
 bool notify_is_playing(void);
+
+/* Track playing now (1..4); 0 when silent or while a volume test plays. */
+int notify_current_track(void);

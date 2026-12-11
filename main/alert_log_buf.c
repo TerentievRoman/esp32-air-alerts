@@ -37,3 +37,10 @@ bool alert_log_buf_add(alert_log_buf_t *b, alert_log_entry_t x, int64_t now)
     b->e[b->count++] = x;
     return true;
 }
+
+int alert_log_buf_latest(const alert_log_buf_t *b, alert_log_entry_t *out, int max)
+{
+    int n = 0;
+    for (int i = (int)b->count - 1; i >= 0 && n < max; i--) out[n++] = b->e[i];
+    return n;
+}

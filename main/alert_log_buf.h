@@ -25,3 +25,6 @@ bool alert_log_buf_add(alert_log_buf_t *b, alert_log_entry_t x, int64_t now);
 /* Drop entries with ts > 0 older than ALERT_LOG_MAX_AGE_SEC relative to
  * now (or, if now == 0, to the newest ts in the buffer). */
 void alert_log_buf_prune(alert_log_buf_t *b, int64_t now);
+
+/* Copy up to max newest entries into out, newest first; returns the count. */
+int alert_log_buf_latest(const alert_log_buf_t *b, alert_log_entry_t *out, int max);

@@ -48,6 +48,7 @@ static int64_t s_restart_at;            /* when the upload finished */
 static volatile bool s_setup_mode;
 static volatile bool s_busy;            /* an upload is being received */
 static volatile bool s_restart_pending; /* written and waiting for the restart */
+static volatile int s_progress = -1;    /* ota_progress() */
 
 /* Moves s_decision from `from` to `to`; false if it was something else. */
 static bool decision_move(decision_t from, decision_t to)
@@ -248,6 +249,8 @@ static const char *receive(httpd_req_t *req, const esp_partition_t *part, size_t
             break;
         }
         done += n;
+        int pct = (int)((uint64_t)done * 100 / total);
+        s_progress = pct > 99 ? 99 : pct;
     }
     free(buf);
 
@@ -309,9 +312,11 @@ esp_err_t ota_upload_handler(httpd_req_t *req)
     }
 
     s_busy = true;
+    s_progress = 0;
     ESP_LOGI(TAG, "receiving %u bytes into %s", (unsigned)total, part->label);
     const char *fail = receive(req, part, total);
     s_busy = false;
+    s_progress = fail ? -1 : 100;
     if (fail && !*fail) {
         return ESP_FAIL; /* client gone: close the socket */
     }
@@ -330,4 +335,9 @@ esp_err_t ota_upload_handler(httpd_req_t *req)
         esp_restart();
     }
     return ESP_OK;
+}
+
+int ota_progress(void)
+{
+    return s_progress;
 }

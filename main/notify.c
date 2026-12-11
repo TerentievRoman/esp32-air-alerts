@@ -49,6 +49,7 @@ static bool s_broker_lost;
 static volatile bool s_stop_req;
 static volatile bool s_playing;
 static volatile bool s_testing;  /* the sound playing now is a volume test */
+static volatile int s_track;     /* track playing now, 0 = none */
 static int s_cur_vol = -1;   /* last volume sent to DFPlayer */
 
 /* --- producers (any context) --- */
@@ -75,6 +76,11 @@ bool notify_test_volume(int track, int vol)
 bool notify_is_playing(void)
 {
     return s_playing;
+}
+
+int notify_current_track(void)
+{
+    return s_testing ? 0 : s_track;
 }
 
 void notify_stop_test(void)
@@ -163,6 +169,7 @@ static void apply_volume(int v)
 
 static void play(int track, int repeats, int test_vol)
 {
+    s_track = track;
     s_playing = true;
     s_testing = test_vol >= 0;
     play_body(track, repeats, test_vol);
@@ -176,6 +183,7 @@ static void play(int track, int repeats, int test_vol)
     }
     s_testing = false;
     s_playing = false;
+    s_track = 0;
 }
 
 static void play_body(int track, int repeats, int test_vol)

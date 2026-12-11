@@ -29,3 +29,6 @@ esp_err_t ota_upload_handler(httpd_req_t *req);
  * hex digits of the ELF SHA-256; pending: the running image still waits for
  * the broker to confirm it). */
 void ota_status_json(cJSON *obj);
+
+/* -1 no upload, 0..99 receiving, 100 written and waiting for the restart. */
+int ota_progress(void);
