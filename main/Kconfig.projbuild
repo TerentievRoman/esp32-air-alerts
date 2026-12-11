@@ -13,7 +13,7 @@ menu "Air Alert"
         config AA_AP_DELAY_S
             int "Seconds without Wi-Fi before the fallback AP opens"
             range 30 3600
-            default 180
+            default 60
         config AA_ADMIN_PASS
             string "Admin page password (user: admin)"
             default "admin"
