@@ -10,6 +10,14 @@ menu "Air Alert"
         config AA_AP_PASS
             string "Access point password (min 8 chars)"
             default "airalert1"
+        config AA_WIFI_TX_POWER_QDBM
+            int "Wi-Fi TX power limit, 0.25 dBm units (34 = 8.5 dBm, 80 = 20 dBm)"
+            range 8 84
+            default 34
+            help
+                ESP32-C3 SuperMini boards are often not heard at full power
+                (poor antenna, weak USB supply). Raise it only if the router
+                is far and the board connects reliably.
         config AA_AP_DELAY_S
             int "Seconds without Wi-Fi before the fallback AP opens"
             range 30 3600

@@ -297,6 +297,10 @@ esp_err_t wifi_start(const char *ssid, const char *pass)
     if (err == ESP_OK) err = esp_wifi_set_config(WIFI_IF_STA, &wc);
     if (err == ESP_OK) err = esp_wifi_start();
     if (err != ESP_OK) return err;
+    /* At the default 20 dBm SuperMini boards on laptop USB power are not heard at all: on
+     * 11.12.2026 the debug board's access point was invisible to a laptop and a phone at
+     * 20 dBm and showed up at once at 8.5 dBm (same fix as in jk-bms-web). */
+    esp_wifi_set_max_tx_power(CONFIG_AA_WIFI_TX_POWER_QDBM);
     if (ssid[0]) {
         ESP_LOGI(TAG, "STA, ssid='%s'", ssid);
     } else {
