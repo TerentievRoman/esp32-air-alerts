@@ -82,4 +82,59 @@ menu "Air Alert"
             default 300
     endmenu
 
+    menu "Display (ST7789)"
+        config AA_DISPLAY_ENABLE
+            bool "1.47\" 172x320 ST7789 display on SPI"
+            default y
+            help
+                Shows the alert state, the clock, Wi-Fi/MQTT and the alert log.
+                Harmless when no display is connected. Power the module from 3V3.
+        config AA_DISPLAY_SCLK_GPIO
+            int "SCL (SPI clock) GPIO"
+            depends on AA_DISPLAY_ENABLE
+            default 6
+        config AA_DISPLAY_MOSI_GPIO
+            int "SDA (SPI data) GPIO"
+            depends on AA_DISPLAY_ENABLE
+            default 7
+        config AA_DISPLAY_CS_GPIO
+            int "CS GPIO"
+            depends on AA_DISPLAY_ENABLE
+            default 10
+        config AA_DISPLAY_DC_GPIO
+            int "DC GPIO"
+            depends on AA_DISPLAY_ENABLE
+            default 4
+        config AA_DISPLAY_RST_GPIO
+            int "RES GPIO"
+            depends on AA_DISPLAY_ENABLE
+            default 3
+        config AA_DISPLAY_BL_GPIO
+            int "BL (backlight) GPIO"
+            depends on AA_DISPLAY_ENABLE
+            default 5
+            help
+                Kept low until the first picture is drawn, then high. Not GPIO1:
+                that one is the DFPlayer UART.
+        config AA_DISPLAY_SPI_MHZ
+            int "SPI clock, MHz"
+            depends on AA_DISPLAY_ENABLE
+            default 40
+            range 1 80
+            help
+                Lower it (20 or 10) if the picture has noise: long wires.
+        config AA_DISPLAY_INVERT
+            bool "Invert colours"
+            depends on AA_DISPLAY_ENABLE
+            default y
+            help
+                IPS panels need it. Turn off if white shows up black.
+        config AA_DISPLAY_BGR
+            bool "BGR colour order"
+            depends on AA_DISPLAY_ENABLE
+            default n
+            help
+                Turn on if the red alert screen looks blue.
+    endmenu
+
 endmenu

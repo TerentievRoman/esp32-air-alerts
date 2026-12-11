@@ -16,6 +16,7 @@
 #include "alert_state.h"
 #include "button.h"
 #include "clock.h"
+#include "display.h"
 #include "led.h"
 #include "mqtt.h"
 #include "notify.h"
@@ -92,6 +93,7 @@ void app_main(void)
     alert_state_init();
     ESP_ERROR_CHECK(volume_init());   /* before notify: its task reads the volume */
     ESP_ERROR_CHECK(notify_init());   /* DFPlayer, LED patterns, BOOT gestures, alert log */
+    if (display_init() != ESP_OK) ESP_LOGE(TAG, "display failed to start");  /* optional: keep going */
     ESP_ERROR_CHECK(wifi_init(on_wifi, on_ap));
 
     bool setup_mode = !settings_has_wifi(&s_settings);
