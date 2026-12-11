@@ -27,6 +27,8 @@ static int has_text(const gfx_t *gp, const char *s)
     return 0;
 }
 
+static int fits(const gfx_t *gp);
+
 static screen_data_t base(alert_state_t st)
 {
     screen_data_t d;
@@ -213,9 +215,54 @@ TEST(long_ssid) {
             found = 1;
             ASSERT_TRUE(strstr(s, "…") != NULL);
             ASSERT_TRUE(gfx_text_width(&font_s, s) <= 160);
+            ASSERT_TRUE(strstr(s, " · 192.168.100.200") != NULL);  /* the SSID is cut, not the IP */
         }
     }
     ASSERT_TRUE(found);
+}
+
+TEST(ip_kept_with_ordinary_ssid) {
+    screen_data_t d = base(ALERT_STATE_CLEAR);
+    strcpy(d.ssid, "TP-Link_5G");
+    strcpy(d.ip, "192.168.1.57");
+    screen_build(&g, &d);
+    int found = 0;
+    for (size_t i = 0; i < g.pool_len; i += strlen(g.pool + i) + 1) {
+        const char *s = g.pool + i;
+        if (strstr(s, "TP-Link") == s) {
+            found = 1;
+            ASSERT_TRUE(strstr(s, " · 192.168.1.57") != NULL);
+            ASSERT_TRUE(gfx_text_width(&font_s, s) <= 160);
+        }
+    }
+    ASSERT_TRUE(found);
+}
+
+/* Lines between "Пароль:" and "Відкрийте" joined back together. */
+static void shown_password(const gfx_t *gp, char *out, size_t n)
+{
+    out[0] = '\0';
+    int in = 0;
+    for (size_t i = 0; i < gp->pool_len; i += strlen(gp->pool + i) + 1) {
+        const char *s = gp->pool + i;
+        if (strcmp(s, "Відкрийте") == 0) break;
+        if (in) strncat(out, s, n - strlen(out) - 1);
+        if (strcmp(s, "Пароль:") == 0) in = 1;
+    }
+}
+
+TEST(longest_ap_password_shown_whole) {
+    screen_data_t d = base(ALERT_STATE_UNKNOWN);
+    d.ap = true;
+    strcpy(d.ap_ssid, "air-alert-fc40");
+    memset(d.ap_pass, 'W', 63);  /* WPA maximum, widest ASCII letter */
+    d.ap_pass[63] = '\0';
+    screen_build(&g, &d);
+    char got[128];
+    shown_password(&g, got, sizeof got);
+    ASSERT_EQ_STR(got, d.ap_pass);
+    ASSERT_TRUE(has_text(&g, "192.168.4.1"));
+    ASSERT_TRUE(fits(&g));
 }
 
 TEST(setup_screen) {
@@ -394,6 +441,7 @@ int main(int argc, char **argv) {
     RUN(pick_priority); RUN(backgrounds);
     RUN(log_lines); RUN(log_empty); RUN(no_wifi); RUN(long_ssid);
     RUN(setup_screen); RUN(silence_screen); RUN(ota_screen); RUN(all_fit); RUN(texts_do_not_overlap);
+    RUN(ip_kept_with_ordinary_ssid); RUN(longest_ap_password_shown_whole);
     if (argc > 1) previews(argv[1]);
     return MT_RESULT();
 }

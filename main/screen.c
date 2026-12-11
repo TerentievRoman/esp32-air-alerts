@@ -12,6 +12,8 @@
 #define STRIP_H 22 /* "no broker" strip under the top bar */
 #define BAND_Y 194 /* the log band runs from here to the bottom */
 #define LOG_STEP 17
+#define BLOCK_LINES 10 /* sub lines of the middle block */
+#define PASS_LINES 6   /* a 63-character password of the widest letters */
 
 #define C_WHITE GFX_RGB(0xff, 0xff, 0xff)
 #define C_DARK GFX_RGB(0x11, 0x11, 0x11)
@@ -200,7 +202,7 @@ typedef struct {
     const gfx_font_t *title_font;
     const char *title[2];
     int title_n;
-    const char *sub[6];
+    const char *sub[BLOCK_LINES];
     int sub_n;
 } block_t;
 
@@ -250,14 +252,16 @@ static void draw_log(gfx_t *g, const screen_data_t *d, uint16_t band)
             gfx_text(g, SCREEN_W - MARGIN, y, &font_s, C_GREY, GFX_RIGHT, "кнопка");
         }
     }
-    char net[64], cut[64];
+    char net[96], ssid[64], ip[24];
     if (d->wifi_connected) {
-        snprintf(net, sizeof net, "%s · %s", d->ssid, d->ip);
+        /* the IP is what people look for: cut the SSID, never the IP */
+        snprintf(ip, sizeof ip, " · %s", d->ip);
+        gfx_ellipsize(&font_s, d->ssid, MAX_W - 4 - gfx_text_width(&font_s, ip), ssid, sizeof ssid);
+        snprintf(net, sizeof net, "%s%s", ssid, ip);
     } else {
         snprintf(net, sizeof net, "Wi-Fi немає");
     }
-    gfx_ellipsize(&font_s, net, MAX_W - 4, cut, sizeof cut);
-    gfx_text(g, MARGIN + 2, SCREEN_H - font_s.line_h - 1, &font_s, C_GREY, GFX_LEFT, cut);
+    gfx_text(g, MARGIN + 2, SCREEN_H - font_s.line_h - 1, &font_s, C_GREY, GFX_LEFT, net);
 }
 
 static void build_state(gfx_t *g, const screen_data_t *d)
@@ -319,7 +323,7 @@ static void build_setup(gfx_t *g, const screen_data_t *d)
     block_t b = { .title = { "НАЛАШТУВАННЯ" }, .title_n = 1 };
     b.title_font = title_font(b.title, b.title_n);
 
-    char net[48], pass[80], chunks[3][40];
+    char net[48], pass[80], chunks[PASS_LINES][40];
     snprintf(net, sizeof net, "Wi-Fi: %s", d->ap_ssid);
     b.sub[b.sub_n++] = net;
     snprintf(pass, sizeof pass, "Пароль: %s", d->ap_pass);
@@ -329,7 +333,7 @@ static void build_setup(gfx_t *g, const screen_data_t *d)
         /* the password must stay whole: wrap it by characters */
         b.sub[b.sub_n++] = "Пароль:";
         const char *p = d->ap_pass;
-        for (int c = 0; c < 3 && *p; c++) {
+        for (int c = 0; c < PASS_LINES && *p && b.sub_n < BLOCK_LINES - 2; c++) {
             size_t len = 0;
             chunks[c][0] = '\0';
             while (p[len] && len < sizeof chunks[c] - 1) {
