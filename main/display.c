@@ -134,8 +134,17 @@ static void collect(screen_data_t *d)
     d->broker_lost = !d->mqtt_connected && since > 0 && up - since >= CONFIG_AA_BROKER_LOST_SEC;
     d->broker_lost_at = d->broker_lost && d->now ? d->now - (up - since) : 0;
 
+    /* A silence track starts the minute; the track itself may be shorter
+     * (15 s) or never report its end (no DFPlayer). */
+    static int64_t silence_started;
+    static int prev_track;
     int track = notify_current_track();
-    d->silence = track == 3 || track == 4;
+    bool silence_track = track == 3 || track == 4;
+    if (silence_track && prev_track != track) silence_started = up;
+    else if (track != 0 && !silence_track) silence_started = 0;
+    prev_track = track;
+    d->silence = screen_silence_on(track, silence_started, up,
+                                   CONFIG_AA_SILENCE_SCREEN_SEC, CONFIG_AA_SILENCE_SCREEN_MAX_SEC);
     d->ota_percent = ota_progress();
 }
 

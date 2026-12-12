@@ -286,6 +286,20 @@ TEST(silence_screen) {
     ASSERT_TRUE(has_text(&g, "09:00–09:01"));
 }
 
+/* Silence screen: the whole minute even after a short track, longer only
+ * while the anthem plays, never past the cap (no DFPlayer: no end event). */
+TEST(silence_minute) {
+    /* started 1000; min 60 s, max 120 s */
+    ASSERT_TRUE(!screen_silence_on(0, 0, 1000, 60, 120));      /* never started */
+    ASSERT_TRUE(screen_silence_on(4, 1000, 1000, 60, 120));
+    ASSERT_TRUE(screen_silence_on(0, 1000, 1059, 60, 120));    /* 15 s track over */
+    ASSERT_TRUE(!screen_silence_on(0, 1000, 1060, 60, 120));   /* minute over */
+    ASSERT_TRUE(screen_silence_on(3, 1000, 1100, 60, 120));    /* anthem still on */
+    ASSERT_TRUE(!screen_silence_on(3, 1000, 1120, 60, 120));   /* cap: no end event */
+    ASSERT_TRUE(!screen_silence_on(4, 1000, 1200, 60, 120));
+    ASSERT_TRUE(!screen_silence_on(1, 1000, 1010, 60, 120));   /* siren took over */
+}
+
 TEST(ota_screen) {
     screen_data_t d = base(ALERT_STATE_CLEAR);
     d.ota_percent = 45;
@@ -440,7 +454,7 @@ int main(int argc, char **argv) {
     RUN(broker_lost_strip); RUN(no_clock); RUN(clock_shown);
     RUN(pick_priority); RUN(backgrounds);
     RUN(log_lines); RUN(log_empty); RUN(no_wifi); RUN(long_ssid);
-    RUN(setup_screen); RUN(silence_screen); RUN(ota_screen); RUN(all_fit); RUN(texts_do_not_overlap);
+    RUN(setup_screen); RUN(silence_screen); RUN(silence_minute); RUN(ota_screen); RUN(all_fit); RUN(texts_do_not_overlap);
     RUN(ip_kept_with_ordinary_ssid); RUN(longest_ap_password_shown_whole);
     if (argc > 1) previews(argv[1]);
     return MT_RESULT();

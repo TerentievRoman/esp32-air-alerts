@@ -143,6 +143,21 @@ menu "Air Alert"
             default n
             help
                 Turn on if the red alert screen looks blue.
+        config AA_SILENCE_SCREEN_SEC
+            int "Minute-of-silence screen at least (s)"
+            depends on AA_DISPLAY_ENABLE
+            range 10 600
+            default 60
+            help
+                Shown this long from 09:00 even if the track is shorter.
+        config AA_SILENCE_SCREEN_MAX_SEC
+            int "Minute-of-silence screen at most (s)"
+            depends on AA_DISPLAY_ENABLE
+            range 10 600
+            default 120
+            help
+                Longer only while the track (anthem) still plays; the cap
+                covers a DFPlayer that never reports the end of the track.
     endmenu
 
 endmenu

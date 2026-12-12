@@ -65,6 +65,16 @@ static uint16_t darker(uint16_t c)
     return (uint16_t)((((c >> 11) >> 1) << 11) | ((((c >> 5) & 63) >> 1) << 5) | ((c & 31) >> 1));
 }
 
+bool screen_silence_on(int track, int64_t started, int64_t now, int min_s, int max_s)
+{
+    if (started == 0) return false;
+    bool silence_track = track == 3 || track == 4;
+    if (track != 0 && !silence_track) return false;
+    int64_t e = now - started;
+    if (e < min_s) return true;
+    return silence_track && e < max_s;
+}
+
 void screen_duration(int64_t s, char *out, size_t n)
 {
     if (s < 60) {

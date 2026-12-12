@@ -47,6 +47,13 @@ uint16_t screen_bg(const screen_data_t *d);
 /* gfx_begin(g, SCREEN_W, SCREEN_H, screen_bg(d)) and the items of the screen. */
 void screen_build(gfx_t *g, const screen_data_t *d);
 
+/* Whether the minute-of-silence screen is on. track: what notify plays now
+ * (3/4 = silence tracks); started: uptime (s) when a silence track began,
+ * 0 = none; now: uptime (s). On for min_s from the start even after a short
+ * track, then while a silence track still plays, never past max_s (no
+ * DFPlayer means no end event). Another track ends it at once. */
+bool screen_silence_on(int track, int64_t started, int64_t now, int min_s, int max_s);
+
 /* "<1 хв", "23 хв", "1 год 5 хв"; s < 0 counts as 0. */
 void screen_duration(int64_t s, char *out, size_t n);
 
