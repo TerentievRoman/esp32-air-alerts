@@ -94,7 +94,7 @@
 		(uuid "156992ec-550f-5726-98a4-8f2486e6a535")
 	)
 	(fp_text user "ANT"
-		(at 55.912 5.534 0)
+		(at 55.912 2.334 0)
 		(layer "F.SilkS")
 		(uuid "56d507c8-b010-5aaf-9df6-125cf2b8a7c3")
 		(effects

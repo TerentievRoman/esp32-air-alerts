@@ -153,6 +153,7 @@ SILK = [('F.SilkS', LCD_PINS[str(i)] if LCD_PINS[str(i)] != 'VCC' else '3V3', (_
         for i in range(1, 9)]
 SILK += [
     ('F.SilkS', 'v2 BASE', (13.0, 36.6), 1.0, 0.0),
+    ('F.SilkS', 'SPK', (42.1, 26.2), 0.8, 0.0),
     ('B.SilkS', META['title'], (24.0, 27.0), 1.2, 0.0),
     ('B.SilkS', 'github.com/TerentievRoman/esp32-air-alerts', (24.0, 29.5), 0.8, 0.0),
     ('B.SilkS', 'ID: ____', (24.0, 32.0), 1.2, 0.0),

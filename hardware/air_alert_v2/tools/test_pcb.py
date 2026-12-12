@@ -89,12 +89,39 @@ class PcbTest(_Generated):
                 if t.net in ('VMODEM', '+5V_IN'):
                     self.assertGreaterEqual(t.width, 1.0, t)
 
+    def all_texts(self, name):
+        """Тексти лише на шовкографії (gr_text, fp_text, видимі property)."""
+        out = set()
+        for n in _walk(self.trees[name]):
+            if not n or n[0] not in ('gr_text', 'fp_text', 'property'):
+                continue
+            layer = next((str(x[1]) for x in n if isinstance(x, list) and x and x[0] == 'layer'), '')
+            hidden = any(isinstance(x, list) and x and x[0] == 'hide' and str(x[1]) == 'yes' for x in _walk(n))
+            if layer in ('F.SilkS', 'B.SilkS') and not hidden:
+                out.add(str(n[1]) if n[0] == 'gr_text' else str(n[2]))
+        return out
+
     def test_gsm_silk(self):
+        # Підписи, що запобігають помилкам складання: контакти модема, IN/OUT MP1584, полярність входу 5 В.
         if 'gsm' in BOARDS:
-            texts = self.texts('gsm')
-            for t in ['4.0V!', 'ANT', '5V 2A', 'AIR ALERT v2 GSM']:
-                self.assertIn(t, texts | {str(n[2]) for n in _walk(self.trees['gsm']) if n and n[0] == 'fp_text'}
-                              | {str(n[2]) for n in _walk(self.trees['gsm']) if n and n[0] == 'property'})
+            texts = self.all_texts('gsm')
+            for t in ['4.0V!', 'ANT', '5V 2A', 'AIR ALERT v2 GSM', 'NET', 'VCC', 'BOOT', 'RXD', 'TXD',
+                      'IN+', 'IN-', 'OUT+', 'OUT-', '+5V', 'K']:
+                self.assertIn(t, texts)
+
+    def test_speaker_terminal_labelled(self):
+        for name, _ in self.each():
+            self.assertIn('SPK', self.all_texts(name))
+
+    def test_d1_polarity_mark_not_covered(self):
+        if 'gsm' in BOARDS:
+            out = os.path.join(BUILD, 'drc_gsm_all.json')
+            cli('pcb', 'drc', '--format', 'json', '-o', out, pcb_path('gsm'))
+            with open(out) as f:
+                report = json.load(f)
+            bad = [v['description'] for v in report['violations'] if v['type'] in ('silk_overlap', 'silk_over_copper')
+                   and any('D1' in i.get('description', '') for i in v.get('items', []))]
+            self.assertEqual(bad, [])
 
     def test_antenna_keepouts_exist(self):
         for name, b in self.each():

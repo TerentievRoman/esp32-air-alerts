@@ -3670,10 +3670,21 @@
 			)
 		)
 	)
+	(gr_text "SPK"
+		(at 42.1 26.2 0)
+		(layer "F.SilkS")
+		(uuid "0e0ae181-3592-57c3-aba8-7423931ae546")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+		)
+	)
 	(gr_text "github.com/TerentievRoman/esp32-air-alerts"
 		(at 24 29.5 0)
 		(layer "B.SilkS")
-		(uuid "0e0ae181-3592-57c3-aba8-7423931ae546")
+		(uuid "16d60348-7bfc-5b10-93fb-337d2bea082a")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -3685,7 +3696,7 @@
 	(gr_text "v2 BASE"
 		(at 13 36.6 0)
 		(layer "F.SilkS")
-		(uuid "16d60348-7bfc-5b10-93fb-337d2bea082a")
+		(uuid "9d4816f3-c041-58ad-a9c0-c02c255e2a4a")
 		(effects
 			(font
 				(size 1 1)
@@ -3699,7 +3710,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "+5V")
-		(uuid "9d4816f3-c041-58ad-a9c0-c02c255e2a4a")
+		(uuid "aa45cb8a-c94e-58f3-a0b6-6c603e79d2f7")
 	)
 	(segment
 		(start 1 2)
@@ -3707,7 +3718,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "+5V")
-		(uuid "aa45cb8a-c94e-58f3-a0b6-6c603e79d2f7")
+		(uuid "fd3c2e7e-c06e-575f-8a48-fc20ea0a0c59")
 	)
 	(segment
 		(start 1 20.04)
@@ -3715,7 +3726,7 @@
 		(width 0.5)
 		(layer "B.Cu")
 		(net "+5V")
-		(uuid "fd3c2e7e-c06e-575f-8a48-fc20ea0a0c59")
+		(uuid "f67b32d1-e267-5ced-8fc4-3a808ef679c5")
 	)
 	(segment
 		(start 1 29.5)
@@ -3723,7 +3734,7 @@
 		(width 0.5)
 		(layer "B.Cu")
 		(net "+5V")
-		(uuid "f67b32d1-e267-5ced-8fc4-3a808ef679c5")
+		(uuid "0f70852c-3651-51c2-a601-c884adcebe0b")
 	)
 	(segment
 		(start 1.9 1.1)
@@ -3731,7 +3742,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "+5V")
-		(uuid "0f70852c-3651-51c2-a601-c884adcebe0b")
+		(uuid "b81e6807-5f2a-5042-af73-bff8a9c445c0")
 	)
 	(segment
 		(start 10.22 18.44)
@@ -3739,7 +3750,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_DC")
-		(uuid "b81e6807-5f2a-5042-af73-bff8a9c445c0")
+		(uuid "954b7fa9-3607-5abc-928d-e4a5171654f0")
 	)
 	(segment
 		(start 10.22 21)
@@ -3747,7 +3758,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_DC")
-		(uuid "954b7fa9-3607-5abc-928d-e4a5171654f0")
+		(uuid "58cd4fd4-eaf1-5ad1-a897-64780cb6aaa9")
 	)
 	(segment
 		(start 10.22 23.27)
@@ -3755,7 +3766,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_SDA")
-		(uuid "58cd4fd4-eaf1-5ad1-a897-64780cb6aaa9")
+		(uuid "cb5a9109-ebb1-555b-bd11-aa04119dc451")
 	)
 	(segment
 		(start 12.76 18.44)
@@ -3763,7 +3774,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "LCD_RES")
-		(uuid "cb5a9109-ebb1-555b-bd11-aa04119dc451")
+		(uuid "4af5934f-c9a1-58af-b61d-6646ac4611aa")
 	)
 	(segment
 		(start 15.3 21)
@@ -3771,7 +3782,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_DC")
-		(uuid "4af5934f-c9a1-58af-b61d-6646ac4611aa")
+		(uuid "de8ea76c-22f2-5519-bef8-8ff066051ee0")
 	)
 	(segment
 		(start 15.3 3.2)
@@ -3779,7 +3790,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_CS")
-		(uuid "de8ea76c-22f2-5519-bef8-8ff066051ee0")
+		(uuid "37d910e2-b97a-5dbc-8330-ae5d2596e0d9")
 	)
 	(segment
 		(start 16.57 22)
@@ -3787,7 +3798,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_CS")
-		(uuid "37d910e2-b97a-5dbc-8330-ae5d2596e0d9")
+		(uuid "072334e1-ccc0-57e1-8c41-881f2d246aff")
 	)
 	(segment
 		(start 16.57 4.47)
@@ -3795,7 +3806,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_CS")
-		(uuid "072334e1-ccc0-57e1-8c41-881f2d246aff")
+		(uuid "b26e1f39-25e1-576e-a633-389a28c8da00")
 	)
 	(segment
 		(start 17.84 18.44)
@@ -3803,7 +3814,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "UART_TX")
-		(uuid "b26e1f39-25e1-576e-a633-389a28c8da00")
+		(uuid "a0ac8c58-fc04-55ae-8153-fc06f41a9f08")
 	)
 	(segment
 		(start 17.84 21.3)
@@ -3811,7 +3822,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "UART_TX")
-		(uuid "a0ac8c58-fc04-55ae-8153-fc06f41a9f08")
+		(uuid "4a8f5d5a-e324-5e1f-8d39-c4c32fe3d669")
 	)
 	(segment
 		(start 17.84 23.27)
@@ -3819,7 +3830,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_CS")
-		(uuid "4a8f5d5a-e324-5e1f-8d39-c4c32fe3d669")
+		(uuid "27aa3eb4-7b2c-5d1b-b05d-dd63f7c914cb")
 	)
 	(segment
 		(start 18.4 4.6)
@@ -3827,7 +3838,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "LCD_BL")
-		(uuid "27aa3eb4-7b2c-5d1b-b05d-dd63f7c914cb")
+		(uuid "8838ae69-bfeb-57ab-bda4-04c492e72afc")
 	)
 	(segment
 		(start 19.11 21)
@@ -3835,7 +3846,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "LCD_BL")
-		(uuid "8838ae69-bfeb-57ab-bda4-04c492e72afc")
+		(uuid "bc4306b9-d363-5ccc-986d-aa094f67b2d6")
 	)
 	(segment
 		(start 19.11 22.57)
@@ -3843,7 +3854,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "UART_TX")
-		(uuid "bc4306b9-d363-5ccc-986d-aa094f67b2d6")
+		(uuid "88ede05f-6436-59be-a4ec-0c25ec91fa2d")
 	)
 	(segment
 		(start 19.11 35.019999)
@@ -3851,7 +3862,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "UART_TX_R")
-		(uuid "88ede05f-6436-59be-a4ec-0c25ec91fa2d")
+		(uuid "0589b87d-25cd-51a6-ae9d-add0d8dd8e1a")
 	)
 	(segment
 		(start 19.11 5.31)
@@ -3859,7 +3870,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "LCD_BL")
-		(uuid "0589b87d-25cd-51a6-ae9d-add0d8dd8e1a")
+		(uuid "5392afce-613a-5505-a4e3-e0fc03cb4253")
 	)
 	(segment
 		(start 2.5 31)
@@ -3867,7 +3878,7 @@
 		(width 0.5)
 		(layer "B.Cu")
 		(net "+5V")
-		(uuid "5392afce-613a-5505-a4e3-e0fc03cb4253")
+		(uuid "2413b50c-5f27-5ada-8d9b-58e06fa1c92d")
 	)
 	(segment
 		(start 2.6 18.44)
@@ -3875,7 +3886,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "+5V")
-		(uuid "2413b50c-5f27-5ada-8d9b-58e06fa1c92d")
+		(uuid "6ffcff87-251d-5ba0-bd21-a7173b08d948")
 	)
 	(segment
 		(start 2.6 18.44)
@@ -3883,7 +3894,7 @@
 		(width 0.5)
 		(layer "B.Cu")
 		(net "+5V")
-		(uuid "6ffcff87-251d-5ba0-bd21-a7173b08d948")
+		(uuid "e81785fc-949e-5227-a452-acaa780220c1")
 	)
 	(segment
 		(start 2.6 3.2)
@@ -3891,7 +3902,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "LCD_BL")
-		(uuid "e81785fc-949e-5227-a452-acaa780220c1")
+		(uuid "403b7200-967a-5e5b-9bb5-23630a8dbd27")
 	)
 	(segment
 		(start 20.38 18.44)
@@ -3899,7 +3910,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "UART_RX")
-		(uuid "403b7200-967a-5e5b-9bb5-23630a8dbd27")
+		(uuid "90b5dfca-11d2-5d8a-b865-77bf7086e742")
 	)
 	(segment
 		(start 20.38 22.27)
@@ -3907,7 +3918,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "LCD_BL")
-		(uuid "90b5dfca-11d2-5d8a-b865-77bf7086e742")
+		(uuid "1ff855f0-8d57-536c-9bfc-acaa22ede76f")
 	)
 	(segment
 		(start 21.5 35.02)
@@ -3915,7 +3926,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "UART_TX_R")
-		(uuid "1ff855f0-8d57-536c-9bfc-acaa22ede76f")
+		(uuid "a6ba925f-afe7-5c7e-b932-c15257d2d26a")
 	)
 	(segment
 		(start 23.3 33.22)
@@ -3923,7 +3934,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "UART_TX_R")
-		(uuid "a6ba925f-afe7-5c7e-b932-c15257d2d26a")
+		(uuid "97dc8936-6d89-557d-b62e-4f78332540e1")
 	)
 	(segment
 		(start 23.3 6.4)
@@ -3931,7 +3942,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "UART_TX_R")
-		(uuid "97dc8936-6d89-557d-b62e-4f78332540e1")
+		(uuid "ac70944f-da51-5ebf-bcd8-9375f30e8d19")
 	)
 	(segment
 		(start 23.6 18.44)
@@ -3939,7 +3950,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "UART_RX")
-		(uuid "ac70944f-da51-5ebf-bcd8-9375f30e8d19")
+		(uuid "9ec227a3-959f-5b51-8415-f17ef5c38f6a")
 	)
 	(segment
 		(start 23.6 8.9)
@@ -3947,7 +3958,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "UART_RX")
-		(uuid "9ec227a3-959f-5b51-8415-f17ef5c38f6a")
+		(uuid "3ee558be-2ed5-577e-8de2-c2e5924a1dd3")
 	)
 	(segment
 		(start 24.4 11.82)
@@ -3955,7 +3966,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "DAC_R")
-		(uuid "3ee558be-2ed5-577e-8de2-c2e5924a1dd3")
+		(uuid "3bf5eb78-aef7-599d-a886-3b4bfc8b4c3b")
 	)
 	(segment
 		(start 24.4 24.9)
@@ -3963,7 +3974,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "DAC_R")
-		(uuid "3bf5eb78-aef7-599d-a886-3b4bfc8b4c3b")
+		(uuid "4c596e70-80b8-512a-a291-021b0795f6bb")
 	)
 	(segment
 		(start 24.56 5.14)
@@ -3971,7 +3982,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "UART_TX_R")
-		(uuid "4c596e70-80b8-512a-a291-021b0795f6bb")
+		(uuid "63736c0b-b214-5f10-9917-07e37fc94533")
 	)
 	(segment
 		(start 24.82 7.68)
@@ -3979,7 +3990,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "UART_RX")
-		(uuid "63736c0b-b214-5f10-9917-07e37fc94533")
+		(uuid "4e5c1be7-1119-558a-9f08-df3ba2763564")
 	)
 	(segment
 		(start 25.1 1.1)
@@ -3987,7 +3998,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "+5V")
-		(uuid "4e5c1be7-1119-558a-9f08-df3ba2763564")
+		(uuid "cc3253c5-d540-5421-8d9b-26fcf37d57b4")
 	)
 	(segment
 		(start 25.2 25.7)
@@ -3995,7 +4006,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "DAC_R")
-		(uuid "cc3253c5-d540-5421-8d9b-26fcf37d57b4")
+		(uuid "57488d52-367d-5061-a9a4-b81f4c103a7f")
 	)
 	(segment
 		(start 26.1 10.22)
@@ -4003,7 +4014,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "DAC_R")
-		(uuid "57488d52-367d-5061-a9a4-b81f4c103a7f")
+		(uuid "6c328069-f397-54fc-a8d9-8e3d7d442109")
 	)
 	(segment
 		(start 26.1 12.76)
@@ -4011,7 +4022,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "DAC_L")
-		(uuid "6c328069-f397-54fc-a8d9-8e3d7d442109")
+		(uuid "9c930da8-18a0-51a8-9c03-eb7b3448902f")
 	)
 	(segment
 		(start 26.1 15.3)
@@ -4019,7 +4030,7 @@
 		(width 0.5)
 		(layer "B.Cu")
 		(net "SPK1")
-		(uuid "9c930da8-18a0-51a8-9c03-eb7b3448902f")
+		(uuid "e450853a-91ff-5979-a988-1951d98dbc57")
 	)
 	(segment
 		(start 26.1 2.1)
@@ -4027,7 +4038,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "+5V")
-		(uuid "e450853a-91ff-5979-a988-1951d98dbc57")
+		(uuid "4498c16d-8449-5de2-8a1f-360feb1aa683")
 	)
 	(segment
 		(start 26.1 20.38)
@@ -4035,7 +4046,7 @@
 		(width 0.5)
 		(layer "B.Cu")
 		(net "SPK2")
-		(uuid "4498c16d-8449-5de2-8a1f-360feb1aa683")
+		(uuid "112fad8b-2949-5232-9952-74b5cd9c4598")
 	)
 	(segment
 		(start 27.6 14.36)
@@ -4043,7 +4054,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "DAC_L")
-		(uuid "112fad8b-2949-5232-9952-74b5cd9c4598")
+		(uuid "caabaeaf-e8ea-5ec4-8ecc-cad56cff6818")
 	)
 	(segment
 		(start 27.6 21.6)
@@ -4051,7 +4062,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "DAC_L")
-		(uuid "caabaeaf-e8ea-5ec4-8ecc-cad56cff6818")
+		(uuid "a6f85c67-03af-5333-a29a-3459cf348cae")
 	)
 	(segment
 		(start 27.6 21.98)
@@ -4059,7 +4070,7 @@
 		(width 0.5)
 		(layer "B.Cu")
 		(net "SPK2")
-		(uuid "a6f85c67-03af-5333-a29a-3459cf348cae")
+		(uuid "c9bdddaa-83a3-5465-b87a-6756c0731293")
 	)
 	(segment
 		(start 28.4 22.4)
@@ -4067,7 +4078,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "DAC_L")
-		(uuid "c9bdddaa-83a3-5465-b87a-6756c0731293")
+		(uuid "b009eb9a-8515-55ae-87c8-90dfb95b161a")
 	)
 	(segment
 		(start 34.4 22.4)
@@ -4075,7 +4086,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "DAC_L")
-		(uuid "b009eb9a-8515-55ae-87c8-90dfb95b161a")
+		(uuid "61e45893-c05e-572e-aba1-85349a8e38f0")
 	)
 	(segment
 		(start 35.2 23.2)
@@ -4083,7 +4094,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "DAC_L")
-		(uuid "61e45893-c05e-572e-aba1-85349a8e38f0")
+		(uuid "f42af007-5189-5592-b933-42b9f3854af2")
 	)
 	(segment
 		(start 37.9 15.3)
@@ -4091,7 +4102,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "SPK1")
-		(uuid "f42af007-5189-5592-b933-42b9f3854af2")
+		(uuid "f40c9c76-674b-5000-a192-f28c2012bd13")
 	)
 	(segment
 		(start 37.9 30)
@@ -4099,7 +4110,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "SPK1")
-		(uuid "f40c9c76-674b-5000-a192-f28c2012bd13")
+		(uuid "01b4a1c4-f9da-5f9f-9a88-c502354150f2")
 	)
 	(segment
 		(start 39.6 31.7)
@@ -4107,7 +4118,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "SPK1")
-		(uuid "01b4a1c4-f9da-5f9f-9a88-c502354150f2")
+		(uuid "04e340aa-bcbe-5d62-8883-0867c4bae39b")
 	)
 	(segment
 		(start 4 4.6)
@@ -4115,7 +4126,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "LCD_BL")
-		(uuid "04e340aa-bcbe-5d62-8883-0867c4bae39b")
+		(uuid "2c188a28-9ac2-53f6-bc5f-42d95d6c183d")
 	)
 	(segment
 		(start 43 21.98)
@@ -4123,7 +4134,7 @@
 		(width 0.5)
 		(layer "B.Cu")
 		(net "SPK2")
-		(uuid "2c188a28-9ac2-53f6-bc5f-42d95d6c183d")
+		(uuid "3ad8156a-f087-52c6-a681-b4456efcced5")
 	)
 	(segment
 		(start 44.68 23.66)
@@ -4131,7 +4142,7 @@
 		(width 0.5)
 		(layer "B.Cu")
 		(net "SPK2")
-		(uuid "3ad8156a-f087-52c6-a681-b4456efcced5")
+		(uuid "fc3c579a-db67-5145-94d5-b6a2b9e6c9df")
 	)
 	(segment
 		(start 5.14 22.54)
@@ -4139,7 +4150,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "+3V3")
-		(uuid "fc3c579a-db67-5145-94d5-b6a2b9e6c9df")
+		(uuid "5da746d5-25ae-5929-b616-5e24177d27c8")
 	)
 	(segment
 		(start 5.14 3.2)
@@ -4147,7 +4158,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_SCL")
-		(uuid "5da746d5-25ae-5929-b616-5e24177d27c8")
+		(uuid "29cd9613-bb8d-58a6-b90b-1f16f374e897")
 	)
 	(via
 		(at 37.9 15.3)
@@ -4155,7 +4166,7 @@
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
 		(net "SPK1")
-		(uuid "29cd9613-bb8d-58a6-b90b-1f16f374e897")
+		(uuid "9e699169-e8ee-553d-a7a0-2631003b485a")
 	)
 	(segment
 		(start 5.14 4.6)
@@ -4163,7 +4174,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_SCL")
-		(uuid "9e699169-e8ee-553d-a7a0-2631003b485a")
+		(uuid "78ce2ac7-3ae6-5f1e-838b-8e6075a07602")
 	)
 	(segment
 		(start 6.41 22)
@@ -4171,7 +4182,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_SCL")
-		(uuid "78ce2ac7-3ae6-5f1e-838b-8e6075a07602")
+		(uuid "ad25b0ae-fe5e-504e-8d31-bd180174ccc6")
 	)
 	(segment
 		(start 6.41 5.87)
@@ -4179,7 +4190,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_SCL")
-		(uuid "ad25b0ae-fe5e-504e-8d31-bd180174ccc6")
+		(uuid "8657ab7e-ca18-5d6d-93e1-546cc62f6575")
 	)
 	(segment
 		(start 7.68 18.44)
@@ -4187,7 +4198,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "+3V3")
-		(uuid "8657ab7e-ca18-5d6d-93e1-546cc62f6575")
+		(uuid "0336e1f2-9e18-53a2-a041-f9a9202018e4")
 	)
 	(segment
 		(start 7.68 20)
@@ -4195,7 +4206,7 @@
 		(width 0.25)
 		(layer "F.Cu")
 		(net "+3V3")
-		(uuid "0336e1f2-9e18-53a2-a041-f9a9202018e4")
+		(uuid "22c3d4fb-737b-5c40-9e33-c9559b44b24f")
 	)
 	(segment
 		(start 7.68 23.27)
@@ -4203,7 +4214,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_SCL")
-		(uuid "22c3d4fb-737b-5c40-9e33-c9559b44b24f")
+		(uuid "2b136d01-244a-5f32-a7af-fd622fdfb15f")
 	)
 	(segment
 		(start 7.68 3.2)
@@ -4211,7 +4222,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_SDA")
-		(uuid "2b136d01-244a-5f32-a7af-fd622fdfb15f")
+		(uuid "48e8a4bf-57bb-5e80-aeb6-71305d40047d")
 	)
 	(segment
 		(start 8.95 22)
@@ -4219,7 +4230,7 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_SDA")
-		(uuid "48e8a4bf-57bb-5e80-aeb6-71305d40047d")
+		(uuid "2d968e08-38c1-56fc-97ad-0e44d3b3bf07")
 	)
 	(segment
 		(start 8.95 4.47)
@@ -4227,11 +4238,11 @@
 		(width 0.25)
 		(layer "B.Cu")
 		(net "LCD_SDA")
-		(uuid "2d968e08-38c1-56fc-97ad-0e44d3b3bf07")
+		(uuid "cdcc54ef-5083-52a0-86b7-fd6558692dd6")
 	)
 	(zone
 		(layers "F.Cu" "B.Cu")
-		(uuid "cdcc54ef-5083-52a0-86b7-fd6558692dd6")
+		(uuid "0e7bcb89-ae48-5054-b2ef-7d43653a9eb1")
 		(name "KEEPOUT_ESP_ANT")
 		(hatch edge 0.5)
 		(connect_pads
@@ -4266,7 +4277,7 @@
 	(zone
 		(net "GND")
 		(layer "B.Cu")
-		(uuid "0e7bcb89-ae48-5054-b2ef-7d43653a9eb1")
+		(uuid "ca9eb947-840e-5a7a-8fb8-91bbb71932a7")
 		(name "GND_B")
 		(hatch edge 0.5)
 		(connect_pads
@@ -7491,7 +7502,7 @@
 	(zone
 		(net "GND")
 		(layer "F.Cu")
-		(uuid "ca9eb947-840e-5a7a-8fb8-91bbb71932a7")
+		(uuid "4588b731-fb59-5b13-a0dd-67a16bf6aef7")
 		(name "GND_F")
 		(hatch edge 0.5)
 		(connect_pads

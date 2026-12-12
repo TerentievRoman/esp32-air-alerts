@@ -46,7 +46,7 @@ _J4_AT = (27.6, 52.65)
 _R1_AT = (G(25.0), G(40.6))
 _R2_AT = (G(25.0), G(27.5))
 _D1_AT = (G(40.0), G(50.0))
-_C1_AT = (46.0, 50.0)
+_C1_AT = (48.5, 50.0)
 _JP1_AT = (32.0, 27.0)
 _TP1_AT = (G(16.6), G(43.4))
 
@@ -139,7 +139,7 @@ MODULES = {
                       (_U3_AT[0] + 11.0, _U3_AT[1] + 13.8)),
            'pads': _buck_pads(*_U3_AT), 'pad_size': 2.2, 'drill': 1.2, 'first': 'IN+'},
     'U4': {'outline': _sim,
-           'marker': ((_sim[2] - 8.0, _sim[1], _sim[2], _sim[1] + 4.4), 'ANT', (_sim[2] - 4.0, _sim[1] + 5.4)),
+           'marker': ((_sim[2] - 8.0, _sim[1], _sim[2], _sim[1] + 4.4), 'ANT', (_sim[2] - 4.0, _sim[1] + 2.2)),
            'first': 'NET'},
 }
 PAD_XY = {'U3': _buck_pads(*_U3_AT)}
@@ -150,12 +150,21 @@ SILK = [('F.SilkS', LCD_PINS[str(i)] if LCD_PINS[str(i)] != 'VCC' else '3V3',
          (round(_J3_X0 + (i - 1) * PIN_PITCH, 3), 22.15), 0.8, 0.0) for i in range(1, 9)]
 SILK += [
     ('F.SilkS', 'v2 GSM', (48.0, 56.6), 1.0, 0.0),
-    ('F.SilkS', '5V 2A', (30.2, 45.9), 0.8, 0.0),
-    ('B.SilkS', META['title'], (30.0, 47.0), 1.2, 0.0),
-    ('B.SilkS', 'github.com/TerentievRoman/esp32-air-alerts', (30.0, 49.5), 0.8, 0.0),
-    ('B.SilkS', 'ID: ____', (30.0, 52.0), 1.2, 0.0),
+    ('F.SilkS', '5V 2A', (30.1, 44.9), 0.8, 0.0),
+    ('F.SilkS', '+5V', (27.0, 46.2), 0.8, 0.0),       # полярність входу J4
+    ('F.SilkS', 'GND', (32.7, 46.2), 0.8, 0.0),
+    ('F.SilkS', 'SPK', (18.5, 46.2), 0.8, 0.0),
+    ('F.SilkS', 'K', (_D1_AT[0], 47.2), 0.8, 0.0),     # катод D1 (pad 1)
+    ('B.SilkS', META['title'], (49.0, 31.0), 1.2, 0.0),
+    ('B.SilkS', 'github.com/TerentievRoman/esp32-air-alerts', (27.0, 44.9), 0.8, 0.0),
+    ('B.SilkS', 'ID: ____', (49.0, 36.0), 1.2, 0.0),
 ]
-REF_POS = {'J3': (22.6, 19.6), 'J4': (30.2, 44.4), 'J2': (18.5, 46.3), 'J1': (6.45, 42.6)}
+# Контакти модема (під модулем, видно до встановлення) і виводи MP1584.
+SILK += [('F.SilkS', name, (round(_U4_AT[0] + SIM_COL_R[0] - 3.3, 3), round(_U4_AT[1] + SIM_COL_R[1] + k * PIN_PITCH, 3)),
+          0.8, 0.0) for k, name in enumerate(SIM_R_PINS)]
+SILK += [('F.SilkS', name, (x + (3.2 if name.startswith('IN') else -3.6), y), 0.8, 0.0)
+         for name, (x, y) in _buck_pads(*_U3_AT).items()]
+REF_POS = {'J3': (22.6, 19.6), 'J4': (35.2, 44.9), 'J2': (22.6, 46.2), 'J1': (6.45, 42.6), 'D1': (41.15, 53.2)}
 
 try:                                   # доріжки від трасувальника (tools/route.py)
     from tools.boards.gsm_routes import TRACKS, VIAS   # noqa: F811

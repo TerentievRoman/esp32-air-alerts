@@ -56,6 +56,33 @@ class PanelTest(unittest.TestCase):
         bad = [v['description'] for v in report['violations'] if v['type'] in ('invalid_outline', 'malformed_courtyard')]
         self.assertEqual(bad, [])
 
+    def test_bites_far_from_tracks(self):
+        # Після розламування краї зачищають надфілем: доріжки мають бути щонайменше за 1 мм від отворів.
+        import math
+        holes = []
+        for n in _walk(self.tree):
+            if n and n[0] == 'footprint' and any(isinstance(x, list) and x[:2] == ['property', sexp.Str('Reference')]
+                                                   and str(x[2]) == 'MB1' for x in n):
+                fat = next(x for x in n if isinstance(x, list) and x[0] == 'at')
+                for p in (x for x in n if isinstance(x, list) and x and x[0] == 'pad'):
+                    at = next(x for x in p if isinstance(x, list) and x[0] == 'at')
+                    holes.append((float(fat[1]) + float(at[1]), float(fat[2]) + float(at[2])))
+        self.assertTrue(holes)
+        worst = 99.0
+        for n in self.tree:
+            if isinstance(n, list) and n and n[0] == 'segment':
+                st = next(x for x in n if isinstance(x, list) and x[0] == 'start')
+                en = next(x for x in n if isinstance(x, list) and x[0] == 'end')
+                w = float(next(x for x in n if isinstance(x, list) and x[0] == 'width')[1])
+                ax, ay, bx, by = float(st[1]), float(st[2]), float(en[1]), float(en[2])
+                for hx, hy in holes:
+                    vx, vy = bx - ax, by - ay
+                    L = vx * vx + vy * vy
+                    t = 0 if L == 0 else max(0, min(1, ((hx - ax) * vx + (hy - ay) * vy) / L))
+                    d = math.hypot(hx - ax - t * vx, hy - ay - t * vy) - w / 2 - 0.25
+                    worst = min(worst, d)
+        self.assertGreaterEqual(worst, 1.0)
+
     def test_gerbers_export(self):
         os.makedirs(BUILD, exist_ok=True)
         r = subprocess.run(KICAD_CLI + ['pcb', 'export', 'gerbers', '--layers', 'F.Cu,B.Cu,Edge.Cuts', '-o', BUILD + '/',
