@@ -86,7 +86,8 @@ def build_symbols(board) -> dict:
 
     r = SymbolDef('aa:R', 'R', [Pin('1', '~', 0, 3.81, 270), Pin('2', '~', 0, -3.81, 90)], 1.016, 2.54)
     c = SymbolDef('aa:C_pol', 'C', [Pin('1', '+', 0, 3.81, 270), Pin('2', '-', 0, -3.81, 90)], 1.27, 2.54)
-    d = SymbolDef('aa:D', 'D', [Pin('A', 'A', 0, 3.81, 270), Pin('K', 'K', 0, -3.81, 90)], 1.27, 2.54)
+    # Номери як у footprint-ах діодів KiCad: 1 = катод, 2 = анод.
+    d = SymbolDef('aa:D', 'D', [Pin('2', 'A', 0, 3.81, 270), Pin('1', 'K', 0, -3.81, 90)], 1.27, 2.54)
     jack = SymbolDef('aa:AudioJack3', 'J',
                      [Pin('S', 'SLEEVE', -7.62, 2.54, 0), Pin('T', 'TIP', -7.62, 0, 0), Pin('R', 'RING', -7.62, -2.54, 0)],
                      5.08, 5.08)

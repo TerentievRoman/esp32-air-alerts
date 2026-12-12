@@ -4,7 +4,7 @@ import unittest
 from tools import boards
 from tools.boards import common
 
-BOARDS = ['base']
+BOARDS = ['base', 'gsm']
 
 
 def part(b, ref):
@@ -113,3 +113,43 @@ class BaseTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class GsmTest(unittest.TestCase):
+    def setUp(self):
+        self.b = boards.load('gsm')
+
+    def test_modem_power_only_through_buck(self):
+        n = self.b.NETS
+        self.assertEqual(set(n['VMODEM']), {('U3', 'OUT+'), ('C2', '1'), ('U4', 'VCC')})
+        self.assertIn(('U3', 'IN+'), n['+5V_IN'])
+        self.assertIn(('J4', '1'), n['+5V_IN'])
+        self.assertIn(('D1', '2'), n['+5V_IN'])      # анод (pad 2 у footprint-ах діодів KiCad)
+        self.assertIn(('D1', '1'), n['+5V'])         # катод
+        self.assertIn(('U1', '1'), n['+5V'])
+        for p in [('J4', '2'), ('U3', 'IN-'), ('U3', 'OUT-'), ('C2', '2'), ('U4', 'GND')]:
+            self.assertIn(p, n['GND'])
+
+    def test_modem_uart(self):
+        n = self.b.NETS
+        self.assertEqual(set(n['MODEM_TX']), {('U4', 'TXD'), ('U1', common.gpio_pin('GPIO20'))})
+        self.assertEqual(set(n['MODEM_RX']), {('U1', common.gpio_pin('GPIO21')), ('R2', '1')})
+        self.assertEqual(set(n['MODEM_RX_R']), {('R2', '2'), ('U4', 'RXD')})
+
+    def test_modem_boot_jumper_and_gpio2_testpad(self):
+        n = self.b.NETS
+        self.assertEqual(set(n['MODEM_BOOT']), {('U4', 'BOOT'), ('JP1', '1')})
+        self.assertIn(('JP1', '2'), n['GND'])
+        self.assertEqual(set(n['GPIO2_TP']), {('U1', common.gpio_pin('GPIO2')), ('TP1', '1')})
+
+    def test_modem_unused_pins_unconnected(self):
+        for p in ('NET', 'RING', 'DTR', 'MICP', 'MICN', 'SPKP', 'SPKN'):
+            self.assertIsNone(common.pin_net(self.b.NETS, 'U4', p))
+
+    def test_board_size_fits_panel(self):
+        # Панель 100×100: GSM 60×58 + BASE 38×48 (повернута) поруч, під ними дві BASE 48×38.
+        self.assertLessEqual(self.b.BOARD.width, 60.0)
+        self.assertLessEqual(self.b.BOARD.height, 58.0)
+
+    def test_meta(self):
+        self.assertEqual(self.b.META['title'], 'AIR ALERT v2 GSM')
