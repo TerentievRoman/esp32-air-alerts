@@ -98,17 +98,21 @@ def pth_pad(fp, number, at, first=False, size=1.7, drill=1.0):
     return pad
 
 
-def module_footprint(board, part, outline, marker):
-    """Один footprint на модуль: 2 ряди по 8 PTH (як PinSocket), контур модуля на шовкографії."""
+def module_footprint(board, part, m):
+    """Один footprint на модуль: PTH-гнізда (sub_footprints) або окремі отвори (m['pads']), контур на шовкографії."""
+    outline, marker = m['outline'], m['marker']
     lib, name = part.footprint.split(':', 1)
     fp = pcbnew.FOOTPRINT(board)
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
     fp.SetReference(part.ref)
     fp.SetValue(part.value)
     fp.SetLibDescription(part.value + ' on 2.54 mm sockets')
+    first = m.get('first', '1')
     for sub in part.sub_footprints:
         for num, (x, y) in zip(sub.pins, common.socket_pad_positions(part, sub)):
-            pth_pad(fp, num, (x, y), first=(num == '1'))
+            pth_pad(fp, num, (x, y), first=(num == first))
+    for num, (x, y) in m.get('pads', {}).items():
+        pth_pad(fp, num, (x, y), first=(num == first), size=m.get('pad_size', 1.7), drill=m.get('drill', 1.0))
     x0, y0, x1, y1 = outline
     shape(fp, pcbnew.F_SilkS, pcbnew.SHAPE_T_RECT, (x0, y0), (x1, y1))
     shape(fp, pcbnew.F_Fab, pcbnew.SHAPE_T_RECT, (x0, y0), (x1, y1), 0.1)
@@ -253,7 +257,7 @@ def build():
     for part in design.PARTS:
         if part.ref in design.MODULES:
             m = design.MODULES[part.ref]
-            fp = module_footprint(board, part, m['outline'], m['marker'])
+            fp = module_footprint(board, part, m)
         else:
             fp = library_footprint(board, part)
         assign_pad_nets(fp, part.ref, codes)

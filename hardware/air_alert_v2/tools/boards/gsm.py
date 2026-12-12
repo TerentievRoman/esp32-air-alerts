@@ -25,23 +25,30 @@ SOCKET_1X06 = 'Connector_PinSocket_2.54mm:PinSocket_1x06_P2.54mm_Vertical'
 R_VERT = 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P2.54mm_Vertical'
 
 # ---------------------------------------------------------------- розміщення (60×58 мм)
-_U3_AT = (0.3, 0.3)                # MP1584, верхній лівий кут модуля; IN зліва, OUT справа
-_C2_AT = (25.3, 7.0)               # 1000 мкФ, pad 1 (+)
-_U4_AT = (34.7, 0.2)               # модем, верхній лівий кут; антена у верхньому правому куті плати
-_J3_X0, _J3_Y = 2.6, 19.6
-_U1_X0, _U1_YT = 2.6, 24.4
-_U1_YB = _U1_YT + SUPERMINI_ROW_PITCH
-_U2_XR, _U2_YT = 58.0, 26.7        # DFPlayer повернутий: слот SD на правому краї; pad 1 (VCC) справа вгорі
-_U2_YB = _U2_YT + DFPLAYER_ROW_PITCH
+GRID = 0.254                       # сітка трасувальника: pad-и модулів на ній, доріжки проходять між pad-ами
+
+
+def G(v):
+    return round(round(v / GRID) * GRID, 3)
+
+
+_U3_AT = (0.5, 0.5)                # MP1584, верхній лівий кут модуля; IN зліва, OUT справа
+_C2_AT = (25.7, 7.0)               # 1000 мкФ, pad 1 (+)
+_U4_AT = (round(G(58.0) - SIM_COL_R[0], 3), round(G(5.4) - SIM_COL_R[1], 3))   # модем; антена вгорі праворуч
+_J3_X0, _J3_Y = G(2.6), G(19.6)
+_U1_X0, _U1_YT = G(2.6), G(24.4)
+_U1_YB = round(_U1_YT + SUPERMINI_ROW_PITCH, 3)
+_U2_XR, _U2_YT = G(58.0), G(26.9)  # DFPlayer повернутий: слот SD на правому краї; pad 1 (VCC) справа вгорі
+_U2_YB = round(_U2_YT + DFPLAYER_ROW_PITCH, 3)
 _J1_AT = (6.45, 51.2)
 _J2_AT = (16.0, 52.65)
 _J4_AT = (27.6, 52.65)
-_R1_AT = (25.0, 40.5)
-_R2_AT = (25.0, 27.5)
-_D1_AT = (40.0, 50.0)
+_R1_AT = (G(25.0), G(40.6))
+_R2_AT = (G(25.0), G(27.5))
+_D1_AT = (G(40.0), G(50.0))
 _C1_AT = (46.0, 50.0)
 _JP1_AT = (32.0, 27.0)
-_TP1_AT = (16.6, 43.4)
+_TP1_AT = (G(16.6), G(43.4))
 
 BOARD = Board(width=60.0, height=58.0, corner_radius=1.0, holes=[], keepouts={
     'KEEPOUT_ESP_ANT': (_U1_X0 + 17.0, _U1_YT + 1.4, _U1_X0 + 20.4, _U1_YB - 1.4),
@@ -143,14 +150,19 @@ SILK = [('F.SilkS', LCD_PINS[str(i)] if LCD_PINS[str(i)] != 'VCC' else '3V3',
          (round(_J3_X0 + (i - 1) * PIN_PITCH, 3), 22.15), 0.8, 0.0) for i in range(1, 9)]
 SILK += [
     ('F.SilkS', 'v2 GSM', (48.0, 56.6), 1.0, 0.0),
-    ('F.SilkS', '5V 2A', (30.1, 46.3), 0.8, 0.0),
+    ('F.SilkS', '5V 2A', (30.2, 45.9), 0.8, 0.0),
     ('B.SilkS', META['title'], (30.0, 47.0), 1.2, 0.0),
     ('B.SilkS', 'github.com/TerentievRoman/esp32-air-alerts', (30.0, 49.5), 0.8, 0.0),
     ('B.SilkS', 'ID: ____', (30.0, 52.0), 1.2, 0.0),
 ]
-REF_POS = {}
+REF_POS = {'J3': (22.6, 19.6), 'J4': (30.2, 44.4), 'J2': (18.5, 46.3), 'J1': (6.45, 42.6)}
 
 try:                                   # доріжки від трасувальника (tools/route.py)
     from tools.boards.gsm_routes import TRACKS, VIAS   # noqa: F811
 except ImportError:
     pass
+
+# Порядок трасування (tools/route.py): спершу широкі й довгі мережі живлення.
+ROUTE_ORDER = ['VMODEM', '+5V_IN', '+5V', 'MODEM_TX', 'MODEM_RX', 'MODEM_RX_R', 'MODEM_BOOT',
+               'UART_TX', 'UART_TX_R', 'UART_RX', 'LCD_SCL', 'LCD_SDA', 'LCD_CS', 'LCD_BL', 'LCD_RES', 'LCD_DC',
+               '+3V3', 'DAC_L', 'DAC_R', 'SPK1', 'SPK2', 'GPIO2_TP']

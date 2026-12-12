@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KICAD_CLI = os.environ.get('KICAD_CLI', 'flatpak run --command=kicad-cli org.kicad.KiCad').split()
 KICAD_PY = os.environ.get('KICAD_PY', 'flatpak run --command=python3 org.kicad.KiCad').split()
 BUILD = os.path.join(HERE, 'build')
-BOARDS = os.environ.get('AA_BOARDS', 'base').split()
+BOARDS = os.environ.get('AA_BOARDS', 'base gsm').split()
 
 
 def cli(*args):
@@ -82,6 +82,19 @@ class PcbTest(_Generated):
             for t in [b.META['title'], 'github.com/TerentievRoman/esp32-air-alerts', 'ID: ____'] + lcd:
                 self.assertIn(t, texts)
             self.assertFalse(any('KYIV' in t.upper() or 'КИЇВ' in t.upper() or 'KIEV' in t.upper() for t in texts))
+
+    def test_wide_modem_power_tracks(self):
+        for name, b in self.each():
+            for t in b.TRACKS:
+                if t.net in ('VMODEM', '+5V_IN'):
+                    self.assertGreaterEqual(t.width, 1.0, t)
+
+    def test_gsm_silk(self):
+        if 'gsm' in BOARDS:
+            texts = self.texts('gsm')
+            for t in ['4.0V!', 'ANT', '5V 2A', 'AIR ALERT v2 GSM']:
+                self.assertIn(t, texts | {str(n[2]) for n in _walk(self.trees['gsm']) if n and n[0] == 'fp_text'}
+                              | {str(n[2]) for n in _walk(self.trees['gsm']) if n and n[0] == 'property'})
 
     def test_antenna_keepouts_exist(self):
         for name, b in self.each():
