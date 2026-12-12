@@ -75,12 +75,17 @@ DFPlayer грає трек за порядком запису у FAT, не за 
 дрібниці. Коментарі українською або англійською, без змішування в одному
 файлі.
 
-## Плата-носій (`hardware/air_alert_carrier/`)
+## Плати v2 (`hardware/air_alert_v2/`)
 
-KiCad 10 (flatpak `org.kicad.KiCad`), усе генерується скриптами без GUI:
-`tools/design.py` єдине джерело правди, `make all` = тести + ERC + DRC +
-PDF + BOM + Gerber. Дизайн у `docs/superpowers/specs/2026-11-23-pcb-carrier-design.md`.
-Перед замовленням перевірити крок рядів модулів (15,24 мм) на реальних модулях.
+Дві плати під модулі на гніздах: BASE (SuperMini + DFPlayer + гніздо екрана
+ST7789) і GSM (те саме + модем SIM800C Core board, MP1584 на 4,0 В, вхід 5 В),
+плюс панель 100×100 (1 GSM + 3 BASE). KiCad 10 (flatpak `org.kicad.KiCad`),
+усе генерується скриптами без GUI: опис плат у `tools/boards/{base,gsm}.py`,
+GSM трасує `tools/route.py`, `make all` = тести + ERC + DRC + PDF + BOM +
+Gerber + панель. Дизайн: `docs/superpowers/specs/2026-12-12-pcb-v2-design.md`.
+Піни модема на GSM: TXD → GPIO20, GPIO21 → 1 кОм → RXD, BOOT на перемичку
+до GND, GPIO2 на тест-пад (прошивки модема ще немає). Перед замовленням
+перевірити розміри модулів (README плат).
 
 ## Ретранслятор (`relay/`)
 

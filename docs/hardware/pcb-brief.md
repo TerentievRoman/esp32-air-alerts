@@ -1,5 +1,8 @@
 # Плата-носій air_alert: вихідні дані для окремої сесії
 
+> Історичний бриф плати v1. Актуальні плати: `hardware/air_alert_v2/`
+> (`docs/superpowers/specs/2026-12-12-pcb-v2-design.md`).
+
 Мета: друкована плата, на яку вставляються ESP32-C3 SuperMini і DFPlayer
 Mini, з усіма з'єднаннями проєкту. Виготовлення: JLCPCB, 2 шари, Gerber.
 Інструмент: KiCad 10 (flatpak `org.kicad.KiCad`, не встановлений станом
