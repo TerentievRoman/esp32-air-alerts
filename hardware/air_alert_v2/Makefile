@@ -8,14 +8,28 @@ BOARD     ?=
 BUILD     := build
 
 ifeq ($(BOARD),)
-.PHONY: all test
+.PHONY: all test panel route
 all:
 	$(PY) -m unittest tools.test_sexp tools.test_stabilize tools.test_design -v
 	for b in $(BOARDS); do $(MAKE) BOARD=$$b outputs || exit 1; done
 	AA_BOARDS="$(BOARDS)" $(PY) -m unittest tools.test_sch tools.test_pcb -v
+	$(MAKE) panel
 test:
 	$(PY) -m unittest tools.test_sexp tools.test_stabilize tools.test_design tools.test_sch -v
-	AA_BOARDS="$(BOARDS)" $(PY) -m unittest tools.test_pcb -v
+	AA_BOARDS="$(BOARDS)" $(PY) -m unittest tools.test_pcb tools.test_panel -v
+
+# Панель 100×100 (1 GSM + 3 BASE) з уже згенерованих плат.
+panel:
+	$(PY) -m unittest tools.test_panel -v
+	rm -rf $(BUILD)/panel/gerber && mkdir -p $(BUILD)/panel/gerber
+	$(KICAD_CLI) pcb export gerbers --layers F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts --subtract-soldermask --use-drill-file-origin -o $(BUILD)/panel/gerber/ panel/air_alert_panel.kicad_pcb
+	$(KICAD_CLI) pcb export drill --format excellon --excellon-separate-th --generate-map --map-format gerberx2 -o $(BUILD)/panel/gerber/ panel/air_alert_panel.kicad_pcb
+	rm -f panel/gerber.zip && zip -jq panel/gerber.zip $(BUILD)/panel/gerber/*
+	$(KICAD_CLI) pcb render --side top --width 1300 --height 1300 -o panel/top.png panel/air_alert_panel.kicad_pcb
+
+# Перетрасувати GSM після зміни розміщення (пише tools/boards/gsm_routes.py).
+route:
+	$(PY) -m tools.route gsm
 else
 NAME := air_alert_$(BOARD)
 DIR  := $(BOARD)
