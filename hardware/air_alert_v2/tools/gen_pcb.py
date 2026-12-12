@@ -1,20 +1,22 @@
-"""Генерує air_alert_carrier.kicad_pcb через pcbnew (python усередині flatpak KiCad).
+"""Генерує <board>/air_alert_<board>.kicad_pcb через pcbnew (python усередині flatpak KiCad).
 
-Запуск: flatpak run --command=python3 org.kicad.KiCad -m tools.gen_pcb
+Запуск: flatpak run --command=python3 org.kicad.KiCad -m tools.gen_pcb base|gsm
 """
 import math
 import os
+import sys
 
 import pcbnew
 from pcbnew import EDA_ANGLE, DEGREES_T, FromMM, VECTOR2I
 
-from tools import design
+from tools import boards
+from tools.boards import common
 from tools.kicad_format import FP_LIB_DIR
 from tools.stabilize import stabilize_file
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PCB_PATH = os.path.join(HERE, 'air_alert_carrier.kicad_pcb')
-FP_LIB_OUT = os.path.join(HERE, 'carrier.pretty')
+design = None          # опис плати (tools.boards.<name>), задає main()
+PCB_PATH = FP_LIB_OUT = PRJ_DIR = None
 
 SIGNAL_W = 0.25
 POWER_W = 0.5
@@ -22,9 +24,7 @@ VIA_D, VIA_DRILL = 0.6, 0.3
 SILK_W = 0.15          # JLCPCB: шовкографія не тонша за 0,15 мм
 SILK_MIN_THICK = 0.15
 PIN_TEXT = 0.8
-J3_SILK = {'VCC': '3V3', 'LIGHT': 'BL'}
-# Позиції позначень на шовкографії там, де вони не накладаються на інший текст чи край плати.
-REF_POS = {'R1': (30.5, 11.6), 'J2': (46.46, 32.4), 'J1': (30.0, 28.9), 'C1': (31.0, 8.9)}
+LAYERS = {'F.SilkS': pcbnew.F_SilkS, 'B.SilkS': pcbnew.B_SilkS, 'F.Cu': pcbnew.F_Cu, 'B.Cu': pcbnew.B_Cu}
 
 
 def mm(x, y):
@@ -105,9 +105,9 @@ def module_footprint(board, part, outline, marker):
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
     fp.SetReference(part.ref)
     fp.SetValue(part.value)
-    fp.SetLibDescription(part.value + ' on two 1x8 2.54 mm sockets')
+    fp.SetLibDescription(part.value + ' on 2.54 mm sockets')
     for sub in part.sub_footprints:
-        for num, (x, y) in zip(sub.pins, design.socket_pad_positions(part, sub)):
+        for num, (x, y) in zip(sub.pins, common.socket_pad_positions(part, sub)):
             pth_pad(fp, num, (x, y), first=(num == '1'))
     x0, y0, x1, y1 = outline
     shape(fp, pcbnew.F_SilkS, pcbnew.SHAPE_T_RECT, (x0, y0), (x1, y1))
@@ -115,7 +115,8 @@ def module_footprint(board, part, outline, marker):
     shape(fp, pcbnew.F_CrtYd, pcbnew.SHAPE_T_RECT, (x0 - 0.25, y0 - 0.25), (x1 + 0.25, y1 + 0.25), 0.05)
     (mx0, my0, mx1, my1), label, label_at = marker
     shape(fp, pcbnew.F_SilkS, pcbnew.SHAPE_T_RECT, (mx0, my0), (mx1, my1))
-    text(fp, pcbnew.F_SilkS, label, label_at, size=PIN_TEXT)
+    if label:
+        text(fp, pcbnew.F_SilkS, label, label_at, size=PIN_TEXT)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     fp.Reference().SetPosition(mm(cx, cy - 2.0))
     fp.Reference().SetTextSize(mm(1.2, 1.2))
@@ -127,31 +128,6 @@ def module_footprint(board, part, outline, marker):
     fp.Value().SetLayer(pcbnew.F_SilkS)
     board.Add(fp)
     return fp
-
-
-def pin_name_labels(board, part, horizontal_rows):
-    """Назви пінів модуля на шовкографії ззовні контуру, по одній на pad."""
-    for sub in part.sub_footprints:
-        pads = design.socket_pad_positions(part, sub)
-        for num, (x, y) in zip(sub.pins, pads):
-            name = part.pins[num]
-            if horizontal_rows:
-                outside_up = sub.suffix == 'B'
-                ty = y - 1.9 if outside_up else y + 1.9
-                text(board, pcbnew.F_SilkS, name, (x, ty), size=PIN_TEXT, angle=90.0,
-                     halign=pcbnew.GR_TEXT_H_ALIGN_LEFT if outside_up else pcbnew.GR_TEXT_H_ALIGN_RIGHT)
-            else:
-                outside_left = sub.suffix == 'A'
-                tx = x - 3.4 if outside_left else x + 3.4
-                text(board, pcbnew.F_SilkS, name, (tx, y), size=PIN_TEXT,
-                     halign=pcbnew.GR_TEXT_H_ALIGN_RIGHT if outside_left else pcbnew.GR_TEXT_H_ALIGN_LEFT)
-
-
-def header_pin_labels(board, part):
-    """Назви контактів гнізда 1×8 (J3) над pad-ами, біля верхнього краю плати."""
-    for num, (x, y) in zip(sorted(part.pins, key=int), design.footprint_pad_positions_1x08(part)):
-        name = J3_SILK.get(part.pins[num], part.pins[num])
-        text(board, pcbnew.F_SilkS, name, (x, y - 2.3), size=PIN_TEXT)
 
 
 def library_footprint(board, part):
@@ -169,8 +145,8 @@ def library_footprint(board, part):
             fp.Remove(g)
     if not part.pins:
         fp.Reference().SetVisible(False)
-    if part.ref in REF_POS:
-        fp.Reference().SetPosition(mm(*REF_POS[part.ref]))
+    if part.ref in design.REF_POS:
+        fp.Reference().SetPosition(mm(*design.REF_POS[part.ref]))
     for item in (fp.Reference(), fp.Value()):
         if item.GetTextThickness() < FromMM(SILK_MIN_THICK):
             item.SetTextThickness(FromMM(SILK_MIN_THICK))
@@ -180,7 +156,7 @@ def library_footprint(board, part):
 
 def assign_pad_nets(fp, ref, codes):
     for pad in fp.Pads():
-        net = design.pin_net(ref, pad.GetNumber())
+        net = common.pin_net(design.NETS, ref, pad.GetNumber())
         if net:
             pad.SetNetCode(codes[net])
 
@@ -220,6 +196,27 @@ def gnd_zones(board, gnd_code):
         board.Add(z)
 
 
+def keepouts(board):
+    """Зони без міді (доріжки, via, заливка) на обох шарах: під антенами."""
+    for name, (x0, y0, x1, y1) in design.BOARD.keepouts.items():
+        z = pcbnew.ZONE(board)
+        z.SetIsRuleArea(True)
+        z.SetZoneName(name)
+        ls = pcbnew.LSET()
+        ls.AddLayer(pcbnew.F_Cu)
+        ls.AddLayer(pcbnew.B_Cu)
+        z.SetLayerSet(ls)
+        z.SetDoNotAllowTracks(True)
+        z.SetDoNotAllowVias(True)
+        z.SetDoNotAllowZoneFills(True)
+        z.SetDoNotAllowPads(False)
+        z.SetDoNotAllowFootprints(False)
+        z.Outline().NewOutline()
+        for x, y in [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]:
+            z.Outline().Append(FromMM(x), FromMM(y))
+        board.Add(z)
+
+
 def tracks(board, codes):
     layers = {'F.Cu': pcbnew.F_Cu, 'B.Cu': pcbnew.B_Cu}
     for t in design.TRACKS:
@@ -243,51 +240,53 @@ def tracks(board, codes):
 
 
 def board_silk(board):
-    w = design.BOARD.width
-    text(board, pcbnew.F_SilkS, 'air_alert carrier v1', (w / 2 + 12, 4.5), size=1.0)
-    text(board, pcbnew.B_SilkS, 'air_alert carrier v1  2026-11', (14.0, 36.5), size=1.0).SetMirrored(True)
+    for layer, string, at, size, angle in design.SILK:
+        t = text(board, LAYERS[layer], string, at, size=size, angle=angle)
+        if layer.startswith('B.'):
+            t.SetMirrored(True)
 
 
 def build():
     board = pcbnew.NewBoard(PCB_PATH)
     design_rules(board)
     codes = add_nets(board)
-    x0, y0, x1, y1 = design.SUPERMINI_OUTLINE
     for part in design.PARTS:
-        if part.ref == 'U1':
-            fp = module_footprint(board, part, design.SUPERMINI_OUTLINE,
-                                  ((x0, (y0 + y1) / 2 - 2.5, x0 + 2.0, (y0 + y1) / 2 + 2.5), 'USB', (x0 - 1.4, (y0 + y1) / 2)))
-            pin_name_labels(board, part, horizontal_rows=True)
-        elif part.ref == 'U2':
-            dx0, dy0, dx1, dy1 = design.DFPLAYER_OUTLINE
-            cx = (dx0 + dx1) / 2
-            fp = module_footprint(board, part, design.DFPLAYER_OUTLINE,
-                                  ((cx - 4.5, dy0, cx + 4.5, dy0 + 2.0), 'SD', (cx, dy0 + 1.0)))
-            pin_name_labels(board, part, horizontal_rows=False)
+        if part.ref in design.MODULES:
+            m = design.MODULES[part.ref]
+            fp = module_footprint(board, part, m['outline'], m['marker'])
         else:
             fp = library_footprint(board, part)
-            if part.ref == 'J3':
-                header_pin_labels(board, part)
         assign_pad_nets(fp, part.ref, codes)
     edge_cuts(board)
     board_silk(board)
     gnd_zones(board, codes['GND'])
+    keepouts(board)
     tracks(board, codes)
     return board
 
 
 def export_module_footprints(board):
-    """carrier.pretty з U1/U2, щоб проєкт відкривався в GUI без втрачених footprint-ів."""
+    """aa.pretty з модулями, щоб проєкт відкривався в GUI без втрачених footprint-ів."""
     os.makedirs(FP_LIB_OUT, exist_ok=True)
     io = pcbnew.PCB_IO_KICAD_SEXPR()
     for fp in board.Footprints():
-        if fp.GetFPID().GetLibNickname() == 'carrier':
+        if fp.GetFPID().GetLibNickname() == 'aa':
             io.FootprintSave(FP_LIB_OUT, fp)
-    with open(os.path.join(HERE, 'fp-lib-table'), 'w') as f:
-        f.write('(fp_lib_table\n\t(version 7)\n\t(lib (name "carrier")(type "KiCad")(uri "${KIPRJMOD}/carrier.pretty")(options "")(descr ""))\n)\n')
+    with open(os.path.join(PRJ_DIR, 'fp-lib-table'), 'w') as f:
+        f.write('(fp_lib_table\n\t(version 7)\n\t(lib (name "aa")(type "KiCad")(uri "${KIPRJMOD}/aa.pretty")(options "")(descr ""))\n)\n')
 
 
-def main():
+def setup(name: str):
+    global design, PCB_PATH, FP_LIB_OUT, PRJ_DIR
+    design = boards.load(name)
+    PRJ_DIR = os.path.join(HERE, name)
+    os.makedirs(PRJ_DIR, exist_ok=True)
+    PCB_PATH = os.path.join(PRJ_DIR, design.META['project'] + '.kicad_pcb')
+    FP_LIB_OUT = os.path.join(PRJ_DIR, 'aa.pretty')
+
+
+def main(name: str):
+    setup(name)
     board = build()
     board.Save(PCB_PATH)
     export_module_footprints(board)
@@ -303,4 +302,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    main(sys.argv[1])

@@ -1,54 +1,73 @@
-# Плата-носій air_alert: усе без GUI через kicad-cli (flatpak org.kicad.KiCad).
+# Плати air_alert v2 (BASE, GSM): усе без GUI через kicad-cli (flatpak org.kicad.KiCad).
+# make all              обидві плати; make BOARD=base all  одна плата
 KICAD_CLI ?= flatpak run --command=kicad-cli org.kicad.KiCad
 KICAD_PY  ?= flatpak run --command=python3 org.kicad.KiCad
 PY        ?= python3
-NAME      := air_alert_carrier
-SCH       := $(NAME).kicad_sch
-PCB       := $(NAME).kicad_pcb
+BOARDS    := base gsm
+BOARD     ?=
 BUILD     := build
 
-.PHONY: all test gen sch pcb erc drc pdf bom gerber render clean
+ifeq ($(BOARD),)
+.PHONY: all test
+all:
+	$(PY) -m unittest tools.test_sexp tools.test_stabilize tools.test_design -v
+	for b in $(BOARDS); do $(MAKE) BOARD=$$b outputs || exit 1; done
+	AA_BOARDS="$(BOARDS)" $(PY) -m unittest tools.test_sch tools.test_pcb -v
+test:
+	$(PY) -m unittest tools.test_sexp tools.test_stabilize tools.test_design tools.test_sch -v
+	AA_BOARDS="$(BOARDS)" $(PY) -m unittest tools.test_pcb -v
+else
+NAME := air_alert_$(BOARD)
+DIR  := $(BOARD)
+SCH  := $(DIR)/$(NAME).kicad_sch
+PCB  := $(DIR)/$(NAME).kicad_pcb
+OUT  := $(BUILD)/$(BOARD)
 
-all: test erc drc pdf bom gerber top.png
+.PHONY: all test gen sch pcb erc drc outputs pdf bom gerber render
+
+all: test outputs
 
 test:
-	$(PY) -m unittest discover -s tools -p 'test_*.py' -v
+	AA_BOARDS=$(BOARD) $(PY) -m unittest tools.test_design tools.test_sch tools.test_pcb -v
 
 gen: sch pcb
 
 sch:
-	$(PY) -m tools.gen_sch
+	$(PY) -m tools.gen_sch $(BOARD)
 
-pcb:
-	$(KICAD_PY) -m tools.gen_pcb
+pcb: sch
+	$(KICAD_PY) -m tools.gen_pcb $(BOARD)
 
-$(BUILD):
-	mkdir -p $(BUILD)
+$(OUT):
+	mkdir -p $(OUT)
 
-erc: sch | $(BUILD)
-	$(KICAD_CLI) sch erc --severity-error --exit-code-violations --format json -o $(BUILD)/erc.json $(SCH)
+erc: sch | $(OUT)
+	$(KICAD_CLI) sch erc --severity-error --exit-code-violations --format json -o $(OUT)/erc.json $(SCH)
 
-drc: pcb | $(BUILD)
-	$(KICAD_CLI) pcb drc --schematic-parity --severity-error --exit-code-violations --format json -o $(BUILD)/drc.json $(PCB)
+drc: pcb | $(OUT)
+	$(KICAD_CLI) pcb drc --schematic-parity --severity-error --exit-code-violations --format json -o $(OUT)/drc.json $(PCB)
 
-pdf: sch | $(BUILD)
-	$(KICAD_CLI) sch export pdf -o schematic.pdf $(SCH)
+outputs: erc drc pdf bom gerber $(DIR)/top.png
 
-bom: sch | $(BUILD)
-	$(KICAD_CLI) sch export bom --fields Reference,Value,Footprint,QUANTITY --labels Reference,Value,Footprint,Qty --group-by Value -o bom.csv $(SCH)
+pdf: sch
+	$(KICAD_CLI) sch export pdf -o $(DIR)/schematic.pdf $(SCH)
 
-gerber: pcb | $(BUILD)
-	rm -rf $(BUILD)/gerber && mkdir -p $(BUILD)/gerber
-	$(KICAD_CLI) pcb export gerbers --layers F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts --subtract-soldermask --use-drill-file-origin -o $(BUILD)/gerber/ $(PCB)
-	$(KICAD_CLI) pcb export drill --format excellon --excellon-separate-th --generate-map --map-format gerberx2 -o $(BUILD)/gerber/ $(PCB)
-	rm -f gerber.zip && zip -jq gerber.zip $(BUILD)/gerber/*
+bom: sch
+	$(KICAD_CLI) sch export bom --fields Reference,Value,Footprint,QUANTITY --labels Reference,Value,Footprint,Qty --group-by Value -o $(DIR)/bom.csv $(SCH)
 
-top.png: $(PCB)
-	$(KICAD_CLI) pcb render --side top --width 800 --height 500 --zoom 1.3 -o top.png $(PCB)
+gerber: pcb | $(OUT)
+	rm -rf $(OUT)/gerber && mkdir -p $(OUT)/gerber
+	$(KICAD_CLI) pcb export gerbers --layers F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts --subtract-soldermask --use-drill-file-origin -o $(OUT)/gerber/ $(PCB)
+	$(KICAD_CLI) pcb export drill --format excellon --excellon-separate-th --generate-map --map-format gerberx2 -o $(OUT)/gerber/ $(PCB)
+	rm -f $(DIR)/gerber.zip && zip -jq $(DIR)/gerber.zip $(OUT)/gerber/*
 
-render: pcb | $(BUILD)
-	$(KICAD_CLI) pcb render --side top --width 1600 --height 1000 -o $(BUILD)/top.png $(PCB)
-	$(KICAD_CLI) pcb render --side bottom --width 1600 --height 1000 -o $(BUILD)/bottom.png $(PCB)
+$(DIR)/top.png: pcb
+	$(KICAD_CLI) pcb render --side top --width 900 --height 700 --zoom 1.0 -o $(DIR)/top.png $(PCB)
+
+render: pcb | $(OUT)
+	$(KICAD_CLI) pcb render --side top --width 1600 --height 1200 -o $(OUT)/top.png $(PCB)
+	$(KICAD_CLI) pcb render --side bottom --width 1600 --height 1200 -o $(OUT)/bottom.png $(PCB)
+endif
 
 clean:
 	rm -rf $(BUILD)
